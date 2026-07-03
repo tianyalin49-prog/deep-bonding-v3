@@ -1,0 +1,1232 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes" />
+  <title>🌹 深度绑定 · iOS完整版</title>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+    html{font-size:16px;-webkit-text-size-adjust:100%}
+    body{background:#F2F2F7;display:flex;justify-content:center;align-items:center;min-height:100vh;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text',sans-serif;padding:16px;color:#000;margin:0}
+    .app{max-width:430px;width:100%;height:780px;max-height:95vh;background:rgba(255,255,255,0.72);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);border:0.5px solid rgba(255,255,255,0.3);border-radius:38px;box-shadow:0 20px 60px -12px rgba(0,0,0,0.15);display:flex;flex-direction:column;overflow:hidden;position:relative}
+    .status-bar{padding:12px 20px 8px;display:flex;justify-content:space-between;align-items:center;font-size:0.6rem;font-weight:600;color:rgba(60,60,67,0.6);flex-shrink:0;background:rgba(255,255,255,0.6);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);z-index:5}
+    .status-bar .time{font-weight:700;font-size:0.75rem;color:#000}
+    .status-bar .title{font-weight:600;font-size:0.7rem;color:rgba(60,60,67,0.6)}
+    .status-bar .emotion-indicator{background:rgba(0,0,0,0.04);padding:4px 14px;border-radius:30px;font-size:0.5rem;display:flex;align-items:center;gap:6px}
+    .page-container{flex:1;overflow:hidden;position:relative}
+    .page{position:absolute;top:0;left:0;right:0;bottom:0;overflow-y:auto;padding:12px 14px 16px;display:none;flex-direction:column;background:#fff}
+    .page.active{display:flex}
+    .chat-layout{display:flex;flex:1;overflow:hidden;gap:6px;min-height:0}
+    .chat-area{display:flex;flex-direction:column;flex:1;overflow:hidden;min-height:0}
+    .role-sidebar{width:52px;min-width:44px;background:#F2F2F7;border-radius:16px;padding:6px 2px;overflow-y:auto;display:flex;flex-direction:column;gap:3px;flex-shrink:0}
+    .role-sidebar .role-btn{background:transparent;border:none;border-radius:12px;padding:6px 1px;font-size:0.4rem;color:rgba(60,60,67,0.6);cursor:pointer;text-align:center;font-weight:500;line-height:1.3;width:100%;position:relative}
+    .role-sidebar .role-btn .emoji{font-size:0.9rem;display:block;margin-bottom:1px}
+    .role-sidebar .role-btn .name{display:block;font-size:0.4rem;font-weight:500}
+    .role-sidebar .role-btn .stage-tag{font-size:0.25rem;display:block;color:rgba(60,60,67,0.3)}
+    .role-sidebar .role-btn.active{background:#fff;color:#000;box-shadow:0 1px 3px rgba(0,0,0,0.04)}
+    .role-sidebar .role-btn.active .stage-tag{color:#007AFF}
+    .role-sidebar .add-role-btn{background:transparent;border:1px dashed rgba(60,60,67,0.08);border-radius:12px;padding:6px 1px;font-size:0.35rem;color:rgba(60,60,67,0.6);cursor:pointer;text-align:center;margin-top:4px;width:100%}
+    .mode-selector{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 8px;background:#F2F2F7;border-radius:12px;flex-shrink:0;margin:0 4px 6px}
+    .mode-selector .mode-group-label{font-size:0.35rem;color:rgba(60,60,67,0.3);font-weight:600;margin-right:2px}
+    .mode-selector .mode-btn{background:transparent;border:none;border-radius:9999px;padding:6px 10px;font-size:0.4rem;color:rgba(60,60,67,0.6);cursor:pointer;font-weight:500;white-space:nowrap;transition:all 0.15s;-webkit-touch-callout:none}
+    .mode-selector .mode-btn.active{background:#fff;color:#000;box-shadow:0 1px 3px rgba(0,0,0,0.08)}
+    .mode-selector .mode-divider{width:1px;height:18px;background:rgba(60,60,67,0.08)}
+    .chat-search-bar{display:flex;gap:4px;padding:4px 10px;margin:0 4px 4px;background:#F2F2F7;border-radius:12px;align-items:center;flex-shrink:0}
+    .chat-search-bar input{flex:1;background:transparent;border:none;padding:2px 0;font-size:0.45rem;color:#000;outline:none;font-family:inherit}
+    .chat-search-bar button{background:transparent;border:none;font-size:0.5rem;color:rgba(60,60,67,0.6);cursor:pointer;padding:2px 4px}
+    .chat-header-controls{display:flex;align-items:center;gap:4px;flex-shrink:0;padding:0 2px}
+    .chat-header-controls .backward-btn{background:transparent;border:1px solid rgba(60,60,67,0.08);border-radius:9999px;padding:2px 10px;font-size:0.4rem;color:rgba(60,60,67,0.6);cursor:pointer;font-weight:500;white-space:nowrap}
+    .scene-row{display:flex;align-items:center;gap:4px;padding:2px 10px;background:#F2F2F7;border-radius:9999px;flex:1;min-width:0}
+    .scene-row label{font-size:0.4rem;color:rgba(60,60,67,0.3)}
+    .scene-row input{flex:1;background:transparent;border:none;padding:2px 0;font-size:0.55rem;color:#000;outline:none;min-width:0}
+    .control-row{display:flex;gap:4px;align-items:center;flex-shrink:0;padding:0 2px}
+    .mode-switch{display:flex;background:#F2F2F7;border-radius:9999px;padding:2px;flex-shrink:0}
+    .mode-switch button{background:transparent;border:none;border-radius:9999px;padding:2px 10px;font-size:0.4rem;color:rgba(60,60,67,0.6);cursor:pointer;font-weight:500}
+    .mode-switch button.active{background:#fff;color:#000;box-shadow:0 1px 3px rgba(0,0,0,0.04)}
+    .affection-row{flex:1;display:flex;align-items:center;gap:4px;padding:2px 10px;background:#F2F2F7;border-radius:9999px;min-width:0}
+    .affection-row .label{font-size:0.4rem;color:rgba(60,60,67,0.3)}
+    .affection-bar{flex:1;background:rgba(60,60,67,0.08);border-radius:9999px;height:3px;overflow:hidden}
+    .affection-bar .fill{height:100%;background:linear-gradient(90deg,rgba(60,60,67,0.6),#007AFF);border-radius:9999px;transition:width 0.4s}
+    .affection-row .value{font-size:0.4rem;color:rgba(60,60,67,0.6);min-width:18px;text-align:right;font-weight:600}
+    .chat-messages{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:4px;padding:6px 0 4px;-webkit-overflow-scrolling:touch}
+    .message-wrapper{display:flex;flex-direction:column;max-width:84%;align-self:flex-start;animation:messageIn 0.3s cubic-bezier(0.34,1.56,0.64,1) both;position:relative}
+    .message-wrapper.user{align-self:flex-end}
+    @keyframes messageIn{0%{opacity:0;transform:translateY(12px) scale(0.96)}100%{opacity:1;transform:translateY(0) scale(1)}}
+    .message-wrapper .message{padding:8px 14px;border-radius:18px 18px 18px 6px;font-size:0.75rem;line-height:1.6;background:#F2F2F7;color:#000;word-break:break-word;box-shadow:0 1px 3px rgba(0,0,0,0.04)}
+    .message-wrapper.user .message{background:#007AFF;color:#fff;border-radius:18px 18px 6px 18px}
+    .message-wrapper .timestamp{font-size:0.35rem;color:rgba(60,60,67,0.3);display:block;text-align:right;margin-top:2px}
+    .input-area{display:flex;gap:4px;padding:4px 10px;background:rgba(242,242,247,0.8);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-radius:9999px;flex-shrink:0;margin:4px 12px 8px;align-items:center;border:1px solid rgba(0,0,0,0.04)}
+    .input-area textarea{flex:1;background:transparent;border:none;padding:4px 0;font-size:16px;resize:none;outline:none;min-height:28px;max-height:72px;font-family:inherit;color:#000;line-height:1.4;caret-color:#007AFF}
+    .input-area .btn-group{display:flex;gap:3px;flex-shrink:0}
+    .input-area .btn-group button{background:transparent;border:1px solid rgba(60,60,67,0.08);border-radius:9999px;padding:2px 8px;font-size:0.45rem;color:rgba(60,60,67,0.6);cursor:pointer;font-weight:500}
+    .input-area .btn-group button.active{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,0.04)}
+    .input-area .btn-group button:disabled{opacity:0.4;cursor:not-allowed}
+    .input-area .send-btn{background:#007AFF;border:none;border-radius:9999px;padding:4px 14px;font-size:0.5rem;color:#fff;cursor:pointer;font-weight:600}
+    .input-area .send-btn:disabled{opacity:0.4;cursor:not-allowed}
+    .bottom-nav{display:flex;justify-content:space-around;padding:6px 4px 10px;border-top:0.5px solid rgba(0,0,0,0.06);flex-shrink:0;background:rgba(255,255,255,0.6);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);flex-wrap:nowrap;overflow-x:auto}
+    .bottom-nav .nav-item{background:none;border:none;display:flex;flex-direction:column;align-items:center;font-size:0.3rem;color:rgba(60,60,67,0.6);cursor:pointer;padding:2px 6px;border-radius:12px;gap:1px;min-width:32px;flex-shrink:0}
+    .bottom-nav .nav-item .icon{font-size:1rem;line-height:1.2}
+    .bottom-nav .nav-item .label{font-size:0.25rem;white-space:nowrap}
+    .bottom-nav .nav-item.active{color:#007AFF}
+    .moment-item,.worldline-item,.letter-item,.diary-item,.drawer-item,.settings-card{background:#fff;border-radius:12px;padding:12px 14px;margin-bottom:8px;border:1px solid rgba(60,60,67,0.08);box-shadow:0 1px 3px rgba(0,0,0,0.04)}
+    .empty-state{text-align:center;padding:30px 16px}
+    .empty-state .icon{font-size:2.2rem;opacity:0.4;display:block;margin-bottom:8px}
+    .empty-state .title{font-size:0.6rem;color:rgba(60,60,67,0.6);font-weight:400}
+    .redpacket-message{background:#ffdab9 !important;border-radius:12px !important;padding:10px 16px !important;cursor:pointer;text-align:center}
+    .redpacket-message.opened{background:rgba(60,60,67,0.08) !important;color:rgba(60,60,67,0.6) !important;cursor:default}
+    .redpacket-message .amount-pop{animation:amountPop 0.5s cubic-bezier(0.34,1.56,0.64,1) 0.4s both}
+    @keyframes amountPop{0%{transform:scale(0.5);opacity:0}60%{transform:scale(1.2);opacity:1}100%{transform:scale(1);opacity:1}}
+    .emoji-panel{display:none;position:absolute;bottom:68px;left:12px;right:12px;background:#fff;border-radius:16px;box-shadow:0 4px 20px rgba(0,0,0,0.06);padding:12px;max-height:200px;overflow-y:auto;border:1px solid rgba(60,60,67,0.08);z-index:25}
+    .emoji-panel.open{display:block}
+    .emoji-panel .emojis{display:flex;flex-wrap:wrap;gap:6px}
+    .emoji-panel .emojis img{width:40px;height:40px;object-fit:cover;border-radius:8px;cursor:pointer;border:2px solid rgba(60,60,67,0.08)}
+    .backward-panel{display:none;position:absolute;top:0;left:0;right:0;bottom:0;background:rgba(255,255,255,0.96);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);z-index:20;padding:14px;overflow-y:auto;flex-direction:column}
+    .backward-panel.open{display:flex}
+    .backward-panel .panel-header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(60,60,67,0.08);padding-bottom:8px;margin-bottom:10px}
+    .backward-panel .panel-header .title{font-size:0.65rem;font-weight:600;color:#000}
+    .backward-panel .panel-header .close-btn{background:none;border:none;font-size:1rem;cursor:pointer;color:rgba(60,60,67,0.6)}
+    .backward-item{padding:6px 12px;border-radius:12px;background:#F2F2F7;margin-bottom:4px;cursor:pointer;font-size:0.5rem;color:#000}
+    .backward-item .item-meta{font-size:0.35rem;color:rgba(60,60,67,0.3);display:block;margin-top:2px}
+    #toastContainer{position:absolute;bottom:72px;left:16px;right:16px;z-index:40;padding:10px 16px;border-radius:12px;background:rgba(255,255,255,0.92);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 2px 8px rgba(0,0,0,0.06);border:1px solid rgba(60,60,67,0.08);display:flex;align-items:center;gap:8px;font-size:0.5rem;font-weight:500}
+    @media(max-width:480px){.app{height:95vh;border-radius:30px}.role-sidebar{width:48px;min-width:40px}.role-sidebar .role-btn{font-size:0.35rem;padding:4px 1px}.role-sidebar .role-btn .emoji{font-size:0.75rem}.bottom-nav .nav-item{padding:2px 4px;min-width:28px}.bottom-nav .nav-item .icon{font-size:0.9rem}.bottom-nav .nav-item .label{font-size:0.2rem}.input-area .btn-group button{font-size:0.4rem;padding:2px 6px}.input-area textarea{font-size:16px}.mode-selector{gap:4px;padding:4px 6px}.mode-selector .mode-btn{font-size:0.35rem;padding:4px 8px}}
+  </style>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="status-bar"><span class="time">🌹 9:41</span><span class="title">✦ 深度绑定 · iOS完整版</span><span class="emotion-indicator" id="emotionIndicator"><span class="emoji">💭</span> 平静</span></div>
+  <div class="page-container">
+    <div class="page active" id="chatPage">
+      <div class="chat-layout">
+        <div class="role-sidebar" id="roleSidebar"></div>
+        <div class="chat-area">
+          <div class="model-bar" id="modelBar"></div>
+          <div class="mode-selector" id="modeSelector">
+            <span class="mode-group-label">基础</span>
+            <button class="mode-btn active" data-mode="direct" data-group="base">⚡ 直出</button>
+            <button class="mode-btn" data-mode="workflow" data-group="base">🌀 工作流</button>
+            <button class="mode-btn" data-mode="pure" data-group="base">🌸 纯爱</button>
+            <button class="mode-btn" data-mode="raw" data-group="base">🔞 直白</button>
+            <span class="mode-divider"></span>
+            <span class="mode-group-label">插值</span>
+            <button class="mode-btn interp" data-mode="divergence" data-group="interp">🔀 分歧</button>
+            <button class="mode-btn interp" data-mode="confront" data-group="interp">⚔️ 对抗</button>
+            <button class="mode-btn interp" data-mode="finish" data-group="interp">🔪 补刀</button>
+            <button class="mode-btn interp" data-mode="stack" data-group="interp">🌪️ 叠加</button>
+          </div>
+          <div id="pureSubOptions" style="display:none;padding:2px 8px 4px;font-size:0.35rem;color:rgba(60,60,67,0.6);background:#F2F2F7;border-radius:12px;margin:0 4px 4px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <span style="font-weight:500;">🌸 纯爱风格：</span>
+            <label style="display:flex;align-items:center;gap:4px;cursor:pointer"><input type="radio" name="pureMode" value="A" checked /> 方案A（Claude直出）</label>
+            <label style="display:flex;align-items:center;gap:4px;cursor:pointer"><input type="radio" name="pureMode" value="B" /> 方案B（Claude→Gemini→Grok）</label>
+          </div>
+          <div class="chat-search-bar"><input type="text" id="searchInput" placeholder="🔍 搜索聊天记录..." /><button id="searchBtn">🔍</button><button id="searchClearBtn">✕</button></div>
+          <div class="chat-header-controls"><button class="backward-btn" id="backwardToggle">⏪ 回溯</button><div class="scene-row"><label>📍</label><input type="text" id="sceneInput" placeholder="场景..." value="雨夜咖啡馆" /></div></div>
+          <div class="control-row"><div class="mode-switch" id="modeSwitch"><button class="active" data-mode="chat">💬</button><button data-mode="narrative">📖</button></div><div class="affection-row"><span class="label">❤️</span><div class="affection-bar"><div class="fill" id="affectionFill" style="width:50%"></div></div><span class="value" id="affectionValue">50</span></div></div>
+          <div class="chat-messages" id="chatMessages"><div class="empty-state"><span class="icon">🌱</span><div class="title">这里还空着</div><div style="font-size:0.45rem;color:rgba(60,60,67,0.3);margin-top:2px">等你的第一句话</div></div></div>
+          <div class="input-area"><button id="emojiToggleBtn" style="background:transparent;border:none;font-size:1rem;cursor:pointer;padding:0 4px;">😊</button><textarea id="msgInput" rows="1" placeholder="输入消息..." disabled></textarea><div class="btn-group"><button id="autoReplyToggle" class="active" title="自动回复">⚡</button><button id="triggerAIbtn" disabled title="手动触发">🔮</button><button id="redPacketBtn" title="发红包">🧧</button></div><button class="send-btn" id="sendBtn" disabled>发送</button></div>
+          <div class="emoji-panel" id="emojiPanel"><div class="emojis" id="emojiList"></div><div class="upload-emoji"><input type="text" id="emojiNameInput" placeholder="表情名称..." /><input type="file" id="emojiFileInput" accept="image/*" style="display:none" /><button id="uploadEmojiBtn">📤 上传</button></div></div>
+        </div>
+      </div>
+      <div class="backward-panel" id="backwardPanel"><div class="panel-header"><span class="title">⏪ 回溯到任意节点</span><button class="close-btn" id="backwardClose">✕</button></div><div id="backwardList"></div></div>
+    </div>
+    <div class="page" id="momentsPage"><div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:6px;border-bottom:1px solid rgba(60,60,67,0.08);margin-bottom:8px"><span style="font-size:0.65rem;font-weight:600">🌹 朋友圈 · <span id="momentsRoleName">严桀</span></span></div><div style="display:flex;gap:6px;padding-bottom:8px;border-bottom:1px solid rgba(60,60,67,0.08);margin-bottom:10px"><input type="text" id="momentInput" placeholder="写点什么..." maxlength="120" style="flex:1;background:#F2F2F7;border:none;border-radius:9999px;padding:6px 14px;font-size:0.55rem;color:#000;outline:none;font-family:inherit" /><button id="postMomentBtn" style="background:transparent;border:1px solid rgba(60,60,67,0.08);border-radius:9999px;padding:3px 14px;font-size:0.45rem;color:rgba(60,60,67,0.6);cursor:pointer">发布</button></div><div class="moment-list" id="momentList"></div></div>
+    <div class="page" id="worldlinePage"><div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:6px;border-bottom:1px solid rgba(60,60,67,0.08);margin-bottom:8px"><span style="font-size:0.65rem;font-weight:600">🗺️ 世界线 · <span id="worldlineRoleName">严桀</span></span><button id="exportWorldlineBtn" style="background:transparent;border:1px solid rgba(60,60,67,0.08);border-radius:9999px;padding:2px 10px;font-size:0.35rem;color:rgba(60,60,67,0.6);cursor:pointer">📤 导出</button></div><div style="display:flex;gap:6px;padding-bottom:8px;border-bottom:1px solid rgba(60,60,67,0.08);margin-bottom:8px"><input type="text" id="worldlineEventInput" placeholder="添加一个世界线事件..." style="flex:1;background:#F2F2F7;border:none;border-radius:9999px;padding:6px 14px;font-size:0.55rem;color:#000;outline:none;font-family:inherit" /><button id="addWorldlineEventBtn" style="background:transparent;border:1px solid rgba(60,60,67,0.08);border-radius:9999px;padding:3px 14px;font-size:0.45rem;color:rgba(60,60,67,0.6);cursor:pointer">➕ 添加</button></div><div id="worldlineList"></div></div>
+    <div class="page" id="lettersPage"><div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:6px;border-bottom:1px solid rgba(60,60,67,0.08);margin-bottom:8px"><span style="font-size:0.65rem;font-weight:600">✉️ 信笺 · <span id="lettersRoleName">严桀</span></span></div><div style="padding-bottom:8px;border-bottom:1px solid rgba(60,60,67,0.08);margin-bottom:10px"><button id="triggerLetterBtn" style="background:transparent;border:1px solid rgba(60,60,67,0.08);border-radius:9999px;padding:3px 16px;font-size:0.45rem;color:rgba(60,60,67,0.6);cursor:pointer">✉️ 让他写一封信</button></div><div id="letterList"></div></div>
+    <div class="page" id="drawerPage"><div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:6px;border-bottom:1px solid rgba(60,60,67,0.08);margin-bottom:10px"><span style="font-size:0.65rem;font-weight:600">📦 扩展功能</span></div><div id="drawerContent"><button class="drawer-item" id="redPacketHistoryBtn" style="display:flex;justify-content:space-between;align-items:center;background:#fff;border:1px solid rgba(60,60,67,0.08);border-radius:9999px;padding:8px 14px;font-size:0.55rem;color:rgba(60,60,67,0.6);cursor:pointer;margin-bottom:6px;width:100%"><span>🧧 红包记录</span><span class="badge" id="redPacketBadge" style="background:#F2F2F7;padding:0 8px;border-radius:9999px;font-size:0.4rem;font-weight:600;color:rgba(60,60,67,0.6)">0</span></button><button class="drawer-item" id="musicLibraryBtn" style="display:flex;justify-content:space-between;align-items:center;background:#fff;border:1px solid rgba(60,60,67,0.08);border-radius:9999px;padding:8px 14px;font-size:0.55rem;color:rgba(60,60,67,0.6);cursor:pointer;margin-bottom:6px;width:100%"><span>🎵 音乐库</span><span class="badge" style="background:#F2F2F7;padding:0 8px;border-radius:9999px;font-size:0.4rem;font-weight:600;color:rgba(60,60,67,0.6)">开发中</span></button><button class="drawer-item" id="emojiLibraryBtn" style="display:flex;justify-content:space-between;align-items:center;background:#fff;border:1px solid rgba(60,60,67,0.08);border-radius:9999px;padding:8px 14px;font-size:0.55rem;color:rgba(60,60,67,0.6);cursor:pointer;margin-bottom:6px;width:100%"><span>😊 表情包管理</span><span class="badge" id="emojiBadge" style="background:#F2F2F7;padding:0 8px;border-radius:9999px;font-size:0.4rem;font-weight:600;color:rgba(60,60,67,0.6)">0</span></button><button class="drawer-item" id="albumBtn" style="display:flex;justify-content:space-between;align-items:center;background:#fff;border:1px solid rgba(60,60,67,0.08);border-radius:9999px;padding:8px 14px;font-size:0.55rem;color:rgba(60,60,67,0.6);cursor:pointer;margin-bottom:6px;width:100%"><span>🖼️ 角色相册</span><span class="badge" style="background:#F2F2F7;padding:0 8px;border-radius:9999px;font-size:0.4rem;font-weight:600;color:rgba(60,60,67,0.6)">开发中</span></button><button class="drawer-item" id="sketchBtn" style="display:flex;justify-content:space-between;align-items:center;background:#fff;border:1px solid rgba(60,60,67,0.08);border-radius:9999px;padding:8px 14px;font-size:0.55rem;color:rgba(60,60,67,0.6);cursor:pointer;margin-bottom:6px;width:100%"><span>✏️ 涂鸦板</span><span class="badge" style="background:#F2F2F7;padding:0 8px;border-radius:9999px;font-size:0.4rem;font-weight:600;color:rgba(60,60,67,0.6)">开发中</span></button>
+      <button id="modelManualToggle" style="display:flex;justify-content:space-between;align-items:center;background:#F2F2F7;border:1px solid #007AFF;border-radius:9999px;padding:14px 16px;font-size:0.55rem;color:rgba(60,60,67,0.6);cursor:pointer;margin-bottom:6px;width:100%;-webkit-touch-callout:none"><span>📋 模型选型手册</span><span style="background:#007AFF;padding:0 8px;border-radius:9999px;font-size:0.4rem;font-weight:600;color:#fff;pointer-events:none">4</span></button>
+      <div id="modelManualContainer" style="display:none;margin-top:6px"><div style="font-size:0.45rem;font-weight:600;color:#000;margin-bottom:4px">🎯 任务 → 推荐流程</div><div style="font-size:0.35rem;color:rgba(60,60,67,0.6);margin-bottom:4px;padding:4px 8px;background:#F2F2F7;border-radius:12px;line-height:1.6">• 长篇剧情：DeepSeek（搭骨架）→ Claude（润色）<br />• 极端张力：DeepSeek（粗糙版）→ Claude（暴力美学）<br />• 疯批发言：Gemini（需给剧本）<br />• 即兴金句：Grok（短句补刀）<br />• 日常暧昧：Claude直出</div><table style="width:100%;font-size:0.4rem;border-collapse:collapse;margin-top:4px"><thead><tr><th style="background:#F2F2F7;padding:3px 6px;text-align:left;font-weight:600;color:rgba(60,60,67,0.6)">模型</th><th style="background:#F2F2F7;padding:3px 6px;text-align:left;font-weight:600;color:rgba(60,60,67,0.6)">角色</th><th style="background:#F2F2F7;padding:3px 6px;text-align:left;font-weight:600;color:rgba(60,60,67,0.6)">擅长</th><th style="background:#F2F2F7;padding:3px 6px;text-align:left;font-weight:600;color:rgba(60,60,67,0.6)">硬伤</th><th style="background:#F2F2F7;padding:3px 6px;text-align:left;font-weight:600;color:rgba(60,60,67,0.6)">建议</th><th style="background:#F2F2F7;padding:3px 6px;text-align:left;font-weight:600;color:rgba(60,60,67,0.6)">工作流</th></tr></thead><tbody id="manualTableBody"></tbody></table></div></div></div>
+    <div class="page" id="profilePage">
+      <div style="padding-bottom:6px;border-bottom:1px solid rgba(60,60,67,0.08);margin-bottom:10px"><span style="font-size:0.65rem;font-weight:600">👤 我的 · 日记 &amp; 设置</span></div>
+      <div style="font-size:0.5rem;font-weight:500;color:rgba(60,60,67,0.6);margin:4px 0">📖 心情手帐</div>
+      <div style="margin-bottom:8px"><textarea id="diaryInput" placeholder="写一篇日记..." rows="2" style="width:100%;background:#F2F2F7;border:1px solid rgba(60,60,67,0.08);border-radius:12px;padding:6px 12px;font-size:0.5rem;color:#000;outline:none;resize:vertical;min-height:40px;font-family:inherit"></textarea><div style="display:flex;gap:6px;margin-top:4px;align-items:center;flex-wrap:wrap"><button id="saveDiaryBtn" style="background:transparent;border:1px solid rgba(60,60,67,0.08);border-radius:9999px;padding:2px 12px;font-size:0.4rem;cursor:pointer">💾 保存</button><select id="diaryPermission" style="background:transparent;border:1px solid rgba(60,60,67,0.08);border-radius:9999px;padding:2px 12px;font-size:0.4rem;color:rgba(60,60,67,0.6);outline:none;font-family:inherit"><option value="self">仅自己</option><option value="all">所有角色</option></select><span style="font-size:0.3rem;color:rgba(60,60,67,0.3)">指定读者</span></div></div>
+      <div id="diaryList"></div>
+      <div style="font-size:0.5rem;font-weight:500;color:rgba(60,60,67,0.6);margin:12px 0 4px">🎭 文风管理</div>
+      <div class="settings-card"><div style="display:flex;align-items:center;gap:6px;padding:3px 0;border-bottom:1px solid rgba(60,60,67,0.08)"><label style="font-size:0.4rem;color:rgba(60,60,67,0.6);font-weight:500;min-width:36px">角色</label><select id="styleRoleSelect" style="flex:1;background:transparent;border:none;border-bottom:1px solid rgba(60,60,67,0.08);padding:2px 0;font-size:0.5rem;color:#000;outline:none;font-family:inherit"><option value="yanjie">严桀</option><option value="peizhixun">裴之寻</option></select></div><div style="display:flex;flex-wrap:wrap;gap:4px;padding:3px 0"><label style="min-width:100%;font-size:0.4rem;color:rgba(60,60,67,0.6);font-weight:500">预设风格</label><button class="style-preset-btn" data-style="阴阳怪气" style="background:rgba(255,255,255,0.3);border:1px solid rgba(60,60,67,0.08);border-radius:9999px;padding:2px 10px;font-size:0.35rem;color:rgba(60,60,67,0.6);cursor:pointer;margin:2px">阴阳怪气</button><button class="style-preset-btn" data-style="痞气" style="background:rgba(255,255,255,0.3);border:1px solid rgba(60,60,67,0.08);border-radius:9999px;padding:2px 10px;font-size:0.35rem;color:rgba(60,60,67,0.6);cursor:pointer;margin:2px">痞气</button><button class="style-preset-btn" data-style="暴躁" style="background:rgba(255,255,255,0.3);border:1px solid rgba(60,60,67,0.08);border-radius:9999px;padding:2px 10px;font-size:0.35rem;color:rgba(60,60,67,0.6);cursor:pointer;margin:2px">暴躁</button><button class="style-preset-btn" data-style="温柔克制" style="background:rgba(255,255,255,0.3);border:1px solid rgba(60,60,67,0.08);border-radius:9999px;padding:2px 10px;font-size:0.35rem;color:rgba(60,60,67,0.6);cursor:pointer;margin:2px">温柔克制</button><button class="style-preset-btn" data-style="冷静" style="background:rgba(255,255,255,0.3);border:1px solid rgba(60,60,67,0.08);border-radius:9999px;padding:2px 10px;font-size:0.35rem;color:rgba(60,60,67,0.6);cursor:pointer;margin:2px">冷静</button><button class="style-preset-btn" data-style="从容" style="background:rgba(255,255,255,0.3);border:1px solid rgba(60,60,67,0.08);border-radius:9999px;padding:2px 10px;font-size:0.35rem;color:rgba(60,60,67,0.6);cursor:pointer;margin:2px">从容</button></div><div style="display:flex;flex-direction:column;align-items:stretch;padding:3px 0"><label style="font-size:0.4rem;color:rgba(60,60,67,0.3)">自定义文风指令</label><textarea id="styleCustomInput" placeholder="例如：说话要短促，多用反问句……" style="width:100%;background:#fff;border:1px solid rgba(60,60,67,0.08);border-radius:12px;padding:4px 10px;font-size:0.45rem;color:#000;outline:none;resize:vertical;min-height:36px;font-family:inherit"></textarea></div><div style="display:flex;align-items:center;gap:6px;padding:3px 0"><button id="styleSaveBtn" style="background:#007AFF;border:1px solid #007AFF;border-radius:9999px;padding:2px 12px;font-size:0.35rem;color:#fff;cursor:pointer">💾 保存文风</button><button id="styleResetBtn" style="background:transparent;border:1px solid rgba(60,60,67,0.08);border-radius:9999px;padding:2px 12px;font-size:0.35rem;color:rgba(60,60,67,0.6);cursor:pointer">↺ 重置</button></div><div style="display:flex;align-items:center;gap:6px;padding:3px 0"><span style="font-size:0.35rem;color:rgba(60,60,67,0.3)">当前文风：<span id="styleCurrentDisplay">无</span></span></div></div>
+      <div style="font-size:0.5rem;font-weight:500;color:rgba(60,60,67,0.6);margin:12px 0 4px">🎭 情绪控制</div>
+      <div class="settings-card"><div style="display:flex;align-items:center;gap:6px;padding:3px 0;border-bottom:1px solid rgba(60,60,67,0.08)"><label style="font-size:0.4rem;color:rgba(60,60,67,0.6);font-weight:500;min-width:36px">情绪</label><select id="emotionSelect" style="flex:2;background:transparent;border:1px solid rgba(60,60,67,0.08);border-radius:9999px;padding:2px 12px;font-size:0.45rem;color:#000;outline:none;font-family:inherit"><option value="愉悦">🌸 愉悦</option><option value="平静" selected>💭 平静</option><option value="思念">🌙 思念</option><option value="焦虑">😰 焦虑</option><option value="低落">🌧️ 低落</option><option value="愤怒">🔥 愤怒</option><option value="自定义">✏️ 自定义</option></select><input type="text" id="emotionCustomInput" placeholder="自定义情绪..." style="flex:1;background:transparent;border:none;border-bottom:1px solid rgba(60,60,67,0.08);padding:2px 0;font-size:0.45rem;color:#000;outline:none;font-family:inherit;display:none" /></div><div style="display:flex;align-items:center;gap:6px;padding:3px 0;border-bottom:1px solid rgba(60,60,67,0.08)"><label style="font-size:0.4rem;color:rgba(60,60,67,0.6);font-weight:500;min-width:36px">强度</label><input type="range" id="emotionIntensitySlider" min="1" max="10" value="5" style="flex:2;accent-color:#007AFF" /><span id="emotionIntensityDisplay" style="font-size:0.45rem;color:rgba(60,60,67,0.6);min-width:20px;text-align:center">5</span></div><div style="display:flex;align-items:center;gap:6px;padding:3px 0;justify-content:space-between"><button id="emotionApplyBtn" style="background:#007AFF;border:1px solid #007AFF;border-radius:9999px;padding:2px 12px;font-size:0.35rem;color:#fff;cursor:pointer;flex:1">✅ 应用情绪</button><span style="font-size:0.3rem;color:rgba(60,60,67,0.3)">当前：<span id="currentEmotionDisplay">平静 (5)</span></span></div><div style="display:flex;align-items:center;gap:6px;padding:3px 0"><label style="min-width:50px;font-size:0.4rem;color:rgba(60,60,67,0.6);font-weight:500">联动AI</label><label style="position:relative;width:36px;height:20px;background:#34C759;border-radius:9999px;cursor:pointer;border:1px solid rgba(60,60,67,0.08)"><input type="checkbox" id="emotionLinkToggle" checked style="opacity:0;width:0;height:0" /><span style="position:absolute;top:2px;left:18px;width:14px;height:14px;background:#fff;border-radius:50%;transition:transform 0.3s cubic-bezier(0.34,1.56,0.64,1);box-shadow:0 1px 3px rgba(0,0,0,0.1)"></span></label><span style="font-size:0.3rem;color:rgba(60,60,67,0.3)">开启后AI根据情绪调整语气</span></div></div>
+      <div style="font-size:0.5rem;font-weight:500;color:rgba(60,60,67,0.6);margin:12px 0 4px">🧠 记忆管理</div>
+      <div class="settings-card"><div style="display:flex;flex-direction:column;align-items:stretch;padding:3px 0;border-bottom:1px solid rgba(60,60,67,0.08)"><label style="font-size:0.4rem;color:rgba(60,60,67,0.3)">当前角色的记忆（AI会参考这些内容）</label><textarea id="memoryTextarea" placeholder="输入你想让AI记住的事情..." rows="3" style="width:100%;background:#fff;border:1px solid rgba(60,60,67,0.08);border-radius:12px;padding:4px 10px;font-size:0.45rem;color:#000;outline:none;resize:vertical;min-height:36px;font-family:inherit"></textarea></div><div style="display:flex;align-items:center;gap:6px;padding:3px 0"><button id="memorySaveBtn" style="background:#007AFF;border:1px solid #007AFF;border-radius:9999px;padding:2px 12px;font-size:0.35rem;color:#fff;cursor:pointer">💾 保存记忆</button><button id="memoryClearBtn" style="background:transparent;border:1px solid #FF3B30;border-radius:9999px;padding:2px 10px;font-size:0.35rem;color:#FF3B30;cursor:pointer">🗑️ 清空</button></div></div>
+      <div style="font-size:0.5rem;font-weight:500;color:rgba(60,60,67,0.6);margin:12px 0 4px">🏷️ 记忆标签管理</div>
+      <div class="settings-card"><div id="tagListContainer" style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:4px;min-height:24px"></div><div style="display:flex;align-items:center;gap:4px;padding:3px 0"><input type="text" id="tagInput" placeholder="输入标签..." style="flex:1;background:transparent;border:none;border-bottom:1px solid rgba(60,60,67,0.08);padding:2px 0;font-size:0.45rem;color:#000;outline:none;font-family:inherit" /><button id="addTagBtn" style="background:transparent;border:1px solid rgba(60,60,67,0.08);border-radius:9999px;padding:2px 10px;font-size:0.35rem;color:rgba(60,60,67,0.6);cursor:pointer">➕ 添加</button></div></div>
+      <div style="font-size:0.5rem;font-weight:500;color:rgba(60,60,67,0.6);margin:12px 0 4px">✍️ 写作风格指令</div>
+      <div class="settings-card"><div style="display:flex;flex-direction:column;align-items:stretch;padding:3px 0;border-bottom:1px solid rgba(60,60,67,0.08)"><label style="font-size:0.4rem;color:rgba(60,60,67,0.3)">📖 叙事模式指令</label><textarea id="narrativeStyleInput" placeholder="叙事模式下AI的写作指令..." rows="2" style="width:100%;background:#fff;border:1px solid rgba(60,60,67,0.08);border-radius:12px;padding:4px 10px;font-size:0.45rem;color:#000;outline:none;resize:vertical;min-height:32px;font-family:inherit">使用感官描写。对话推动剧情。避免直白陈述，用行动和细节展示。</textarea></div><div style="display:flex;flex-direction:column;align-items:stretch;padding:3px 0"><label style="font-size:0.4rem;color:rgba(60,60,67,0.3)">💬 聊天模式指令</label><textarea id="chatStyleInput" placeholder="聊天模式下AI的写作指令..." rows="2" style="width:100%;background:#fff;border:1px solid rgba(60,60,67,0.08);border-radius:12px;padding:4px 10px;font-size:0.45rem;color:#000;outline:none;resize:vertical;min-height:32px;font-family:inherit">保持角色人设一致性。根据好感度调整语气。响应要自然，不要长篇大论。</textarea></div><div style="display:flex;align-items:center;gap:6px;padding:3px 0"><button id="styleInstructionSaveBtn" style="background:#007AFF;border:1px solid #007AFF;border-radius:9999px;padding:2px 12px;font-size:0.35rem;color:#fff;cursor:pointer">💾 保存写作指令</button></div></div>
+      <div style="font-size:0.5rem;font-weight:500;color:rgba(60,60,67,0.6);margin:12px 0 4px">🤖 模型专属文风</div>
+      <div class="settings-card"><div style="display:flex;align-items:center;gap:6px;padding:3px 0;border-bottom:1px solid rgba(60,60,67,0.08)"><label style="font-size:0.4rem;color:rgba(60,60,67,0.6);font-weight:500;min-width:36px">模型</label><select id="modelStyleSelect" style="flex:1;background:transparent;border:1px solid rgba(60,60,67,0.08);border-radius:9999px;padding:2px 12px;font-size:0.4rem;color:#000;outline:none;font-family:inherit"><option value="claude">Claude</option><option value="deepseek">DeepSeek</option><option value="gemini">Gemini</option><option value="grok">Grok</option></select></div><div style="display:flex;flex-direction:column;align-items:stretch;padding:3px 0"><label style="font-size:0.4rem;color:rgba(60,60,67,0.3)">专属文风指令</label><textarea id="modelStyleCustomInput" placeholder="为该模型单独设置文风指令..." style="width:100%;background:#fff;border:1px solid rgba(60,60,67,0.08);border-radius:12px;padding:4px 10px;font-size:0.45rem;color:#000;outline:none;resize:vertical;min-height:32px;font-family:inherit"></textarea></div><div style="display:flex;align-items:center;gap:6px;padding:3px 0"><button id="modelStyleSaveBtn" style="background:#007AFF;border:1px solid #007AFF;border-radius:9999px;padding:2px 12px;font-size:0.35rem;color:#fff;cursor:pointer">💾 保存模型文风</button></div></div>
+      <div style="font-size:0.5rem;font-weight:500;color:rgba(60,60,67,0.6);margin:12px 0 4px">🔧 模型短板修正</div>
+      <div class="settings-card"><div style="display:flex;align-items:center;gap:6px;padding:3px 0"><label style="font-size:0.4rem;color:rgba(60,60,67,0.6);font-weight:500;min-width:60px">自动修正</label><label style="position:relative;width:36px;height:20px;background:#34C759;border-radius:9999px;cursor:pointer;border:1px solid rgba(60,60,67,0.08)"><input type="checkbox" id="shortFixToggle" checked style="opacity:0;width:0;height:0" /><span style="position:absolute;top:2px;left:18px;width:14px;height:14px;background:#fff;border-radius:50%;transition:transform 0.3s cubic-bezier(0.34,1.56,0.64,1);box-shadow:0 1px 3px rgba(0,0,0,0.1)"></span></label><span style="font-size:0.3rem;color:rgba(60,60,67,0.3)">开启后自动抑制模型缺陷</span></div></div>
+      <div style="font-size:0.5rem;font-weight:500;color:rgba(60,60,67,0.6);margin:12px 0 4px">⚙️ 高级参数</div>
+      <div class="settings-card"><div style="display:flex;align-items:center;gap:6px;padding:3px 0;border-bottom:1px solid rgba(60,60,67,0.08)"><label style="font-size:0.4rem;color:rgba(60,60,67,0.6);font-weight:500;min-width:36px">🎨 温度</label><input type="range" id="tempSlider" min="0" max="2" step="0.01" value="0.85" style="flex:2;accent-color:#007AFF" /><input type="number" id="tempNumber" step="0.01" min="0" max="2" value="0.85" style="width:44px;text-align:center;font-size:0.5rem;border:1px solid rgba(60,60,67,0.08);border-radius:8px;padding:2px;background:transparent" /></div><div style="display:flex;align-items:center;gap:6px;padding:3px 0;border-bottom:1px solid rgba(60,60,67,0.08)"><label style="font-size:0.4rem;color:rgba(60,60,67,0.6);font-weight:500;min-width:36px">📏 长度</label><input type="range" id="maxTokensSlider" min="100" max="4096" step="50" value="800" style="flex:2;accent-color:#007AFF" /><input type="number" id="maxTokensNumber" step="50" min="100" max="4096" value="800" style="width:52px;text-align:center;font-size:0.5rem;border:1px solid rgba(60,60,67,0.08);border-radius:8px;padding:2px;background:transparent" /></div><div style="display:flex;align-items:center;gap:6px;padding:3px 0"><label style="font-size:0.4rem;color:rgba(60,60,67,0.6);font-weight:500;min-width:36px">📚 上下文</label><input type="range" id="contextLengthSlider" min="10" max="60" step="5" value="30" style="flex:2;accent-color:#007AFF" /><span id="contextLengthDisplay" style="font-size:0.45rem;color:rgba(60,60,67,0.6);min-width:24px;text-align:center">30</span><span style="font-size:0.3rem;color:rgba(60,60,67,0.3)">条</span></div><div style="font-size:0.35rem;color:rgba(60,60,67,0.6);padding-top:4px;border-top:1px solid rgba(60,60,67,0.08);margin-top:4px;display:flex;justify-content:space-between"><span id="tokenStats">⏳ 本次未调用</span><span id="modelStatus">✅ 就绪</span></div></div>
+      <div style="font-size:0.5rem;font-weight:500;color:rgba(60,60,67,0.6);margin:12px 0 4px">⚙️ 全局设置</div>
+      <div class="settings-card"><div style="display:flex;align-items:center;gap:6px;padding:3px 0;border-bottom:1px solid rgba(60,60,67,0.08)"><div class="profile-avatar" id="avatarWrap" style="width:38px;height:38px;border-radius:50%;background:#F2F2F7;display:flex;align-items:center;justify-content:center;font-size:1rem;cursor:pointer;flex-shrink:0;overflow:hidden;border:2px solid rgba(60,60,67,0.08)"><div id="avatarPlaceholder">🌸</div><img id="avatarImage" style="display:none" alt="avatar" /><input type="file" id="avatarInput" accept="image/*" style="display:none" /></div><div style="flex:1"><input type="text" id="userNameInput" placeholder="你的名字" value="小公主" style="width:100%;background:transparent;border:none;border-bottom:1px solid rgba(60,60,67,0.08);padding:2px 0;font-size:0.65rem;font-weight:600;color:#000;outline:none;font-family:inherit" /><div style="font-size:0.3rem;color:rgba(60,60,67,0.3);margin-top:1px">✦ 全局名字</div></div></div><div style="display:flex;align-items:center;gap:6px;padding:3px 0;border-bottom:1px solid rgba(60,60,67,0.08)"><label style="font-size:0.4rem;color:rgba(60,60,67,0.6);font-weight:500;min-width:36px">身份</label><input type="text" id="userIdentityInput" placeholder="当前角色面前的身份" value="爱撒娇的大小姐" style="flex:1;background:transparent;border:none;border-bottom:1px solid rgba(60,60,67,0.08);padding:2px 0;font-size:0.5rem;color:#000;outline:none;font-family:inherit" /></div><div style="display:flex;align-items:center;gap:6px;padding:3px 0"><button id="bgUploadBtn" style="background:transparent;border:1px solid rgba(60,60,67,0.08);border-radius:9999px;padding:2px 12px;font-size:0.35rem;color:rgba(60,60,67,0.6);cursor:pointer">🌸 背景</button><button id="bgResetBtn" style="background:transparent;border:1px solid rgba(60,60,67,0.08);border-radius:9999px;padding:2px 12px;font-size:0.35rem;color:rgba(60,60,67,0.6);cursor:pointer">✧ 重置</button><input type="file" id="bgInput" accept="image/*" style="display:none" /></div></div>
+      <div class="settings-card"><div style="display:flex;align-items:center;gap:6px;padding:3px 0;border-bottom:1px solid rgba(60,60,67,0.08)"><label style="font-size:0.4rem;color:rgba(60,60,67,0.6);font-weight:500;min-width:36px">API</label><select id="apiType" style="flex:1;background:transparent;border:none;border-bottom:1px solid rgba(60,60,67,0.08);padding:2px 0;font-size:0.5rem;color:#000;outline:none;font-family:inherit"><option value="openai">OpenAI</option><option value="deepseek">DeepSeek</option><option value="claude">Claude</option></select></div><div style="display:flex;align-items:center;gap:6px;padding:3px 0;border-bottom:1px solid rgba(60,60,67,0.08)"><label style="font-size:0.4rem;color:rgba(60,60,67,0.6);font-weight:500;min-width:36px">Base URL</label><input type="text" id="baseUrlInput" value="https://openrouter.ai/api/v1" style="flex:1;background:transparent;border:none;border-bottom:1px solid rgba(60,60,67,0.08);padding:2px 0;font-size:0.5rem;color:#000;outline:none;font-family:inherit" /></div><div style="display:flex;align-items:center;gap:6px;padding:3px 0;border-bottom:1px solid rgba(60,60,67,0.08)"><label style="font-size:0.4rem;color:rgba(60,60,67,0.6);font-weight:500;min-width:36px">模型</label><input type="text" id="modelNameInput" list="modelList" placeholder="输入模型ID" style="flex:1;background:transparent;border:none;border-bottom:1px solid rgba(60,60,67,0.08);padding:2px 0;font-size:0.5rem;color:#000;outline:none;font-family:inherit" /><datalist id="modelList"></datalist><button id="fetchModelsBtn" style="background:transparent;border:1px solid rgba(60,60,67,0.08);border-radius:9999px;padding:2px 10px;font-size:0.35rem;color:rgba(60,60,67,0.6);cursor:pointer">🔍 获取</button></div><div style="display:flex;align-items:center;gap:6px;padding:3px 0;border-bottom:1px solid rgba(60,60,67,0.08)"><label style="font-size:0.4rem;color:rgba(60,60,67,0.6);font-weight:500;min-width:36px">Key</label><input type="password" id="apiKeyInput" placeholder="sk-..." autocomplete="off" style="flex:1;background:transparent;border:none;border-bottom:1px solid rgba(60,60,67,0.08);padding:2px 0;font-size:0.5rem;color:#000;outline:none;font-family:inherit" /></div><div style="display:flex;align-items:center;gap:6px;padding:3px 0"><button id="saveSettingsBtn" style="background:#007AFF;border:1px solid #007AFF;border-radius:9999px;padding:2px 12px;font-size:0.35rem;color:#fff;cursor:pointer">💾 保存</button><span style="font-size:0.3rem;color:rgba(60,60,67,0.3)">仅存本地</span></div></div>
+      <div class="settings-card"><div class="card-title" style="font-size:0.5rem;font-weight:600;color:#000;margin-bottom:4px">📜 系统提示词</div><textarea id="systemPromptEditor" rows="3" style="width:100%;min-height:50px;background:#fff;border:1px solid rgba(60,60,67,0.08);border-radius:12px;padding:4px 10px;font-size:0.4rem;font-family:monospace;color:#000;resize:vertical;outline:none;line-height:1.5"></textarea><button id="saveSystemPromptBtn" style="margin-top:4px;background:transparent;border:1px solid rgba(60,60,67,0.08);border-radius:9999px;padding:2px 12px;font-size:0.35rem;cursor:pointer">💾 保存</button></div>
+      <div class="settings-card"><div style="display:flex;align-items:center;gap:6px;padding:3px 0;justify-content:space-between"><span style="font-weight:500;font-size:0.5rem;color:rgba(60,60,67,0.6)">✦ 添加角色</span><button id="addRoleToggleBtn" style="background:transparent;border:1px solid rgba(60,60,67,0.08);border-radius:9999px;padding:2px 12px;font-size:0.35rem;color:rgba(60,60,67,0.6);cursor:pointer">展开</button></div><div id="newRoleForm" style="display:none;margin-top:4px"><input type="text" id="newRoleName" placeholder="角色名字" style="width:100%;background:transparent;border:none;border-bottom:1px solid rgba(60,60,67,0.08);padding:2px 0;font-size:0.5rem;color:#000;outline:none;margin-bottom:4px;font-family:inherit" /><textarea id="newRolePrompt" placeholder="设定..." style="width:100%;min-height:36px;background:#fff;border:1px solid rgba(60,60,67,0.08);border-radius:12px;padding:4px 10px;font-size:0.4rem;resize:vertical;outline:none;color:#000;font-family:inherit"></textarea><div style="display:flex;gap:6px;margin-top:4px"><button id="confirmAddRole" style="background:#007AFF;border:1px solid #007AFF;border-radius:9999px;padding:2px 12px;font-size:0.35rem;color:#fff;cursor:pointer">保存</button><button id="cancelAddRole" style="background:transparent;border:1px solid rgba(60,60,67,0.08);border-radius:9999px;padding:2px 12px;font-size:0.35rem;color:rgba(60,60,67,0.6);cursor:pointer">取消</button></div></div></div>
+      <div class="settings-card"><div style="display:flex;align-items:center;gap:6px;padding:3px 0;justify-content:space-between"><span style="font-weight:500;font-size:0.5rem;color:rgba(60,60,67,0.6)">🎨 CSS</span><span style="font-size:0.3rem;color:rgba(60,60,67,0.3)">实时生效</span></div><div style="margin-top:4px"><textarea id="customCSSInput" placeholder="贴样式..." style="width:100%;min-height:36px;background:#fff;border:1px solid rgba(60,60,67,0.08);border-radius:12px;padding:4px 10px;font-size:0.35rem;font-family:monospace;color:#000;resize:vertical;outline:none"></textarea><div style="display:flex;gap:4px;margin-top:4px;flex-wrap:wrap"><button id="applyCustomCSS" style="background:transparent;border:1px solid rgba(60,60,67,0.08);border-radius:9999px;padding:2px 10px;font-size:0.3rem;color:rgba(60,60,67,0.6);cursor:pointer">✨ 应用</button><button id="resetCustomCSS" style="background:transparent;border:1px solid rgba(60,60,67,0.08);border-radius:9999px;padding:2px 10px;font-size:0.3rem;color:rgba(60,60,67,0.6);cursor:pointer">✧ 重置</button><button id="clearCustomCSS" style="background:transparent;border:1px solid rgba(60,60,67,0.08);border-radius:9999px;padding:2px 10px;font-size:0.3rem;color:rgba(60,60,67,0.6);cursor:pointer">🗑️ 清空</button></div></div></div>
+      <div class="settings-card"><div style="display:flex;align-items:center;gap:6px;padding:3px 0;justify-content:space-between"><span style="font-weight:500;font-size:0.5rem;color:rgba(60,60,67,0.6)">💾 备份</span></div><div style="display:flex;gap:6px;margin-top:4px;flex-wrap:wrap"><button id="exportDataBtn" style="background:transparent;border:1px solid rgba(60,60,67,0.08);border-radius:9999px;padding:2px 12px;font-size:0.35rem;color:rgba(60,60,67,0.6);cursor:pointer">📤 导出</button><button id="importDataBtn" style="background:transparent;border:1px solid rgba(60,60,67,0.08);border-radius:9999px;padding:2px 12px;font-size:0.35rem;color:rgba(60,60,67,0.6);cursor:pointer">📥 导入</button><input type="file" id="importInput" accept=".json" style="display:none" /></div></div>
+      <div style="font-size:0.3rem;color:rgba(60,60,67,0.3);text-align:center;padding:6px 0 4px">✦ 所有数据仅存本地 ✦</div>
+    </div>
+  </div>
+  <div class="bottom-nav" id="bottomNav">
+    <button class="nav-item active" data-page="chatPage"><span class="icon">💬</span><span class="label">聊天</span></button>
+    <button class="nav-item" data-page="momentsPage"><span class="icon">🌹</span><span class="label">朋友圈</span></button>
+    <button class="nav-item" data-page="worldlinePage"><span class="icon">🗺️</span><span class="label">世界线</span></button>
+    <button class="nav-item" data-page="lettersPage"><span class="icon">✉️</span><span class="label">信笺</span></button>
+    <button class="nav-item" data-page="drawerPage"><span class="icon">📦</span><span class="label">更多</span></button>
+    <button class="nav-item" data-page="profilePage"><span class="icon">👤</span><span class="label">我的</span></button>
+  </div>
+</div>
+<div class="message-context-menu" id="contextMenu"><button data-action="edit">✏️ 编辑消息</button><button data-action="delete">🗑️ 删除消息</button><button data-action="regenerate">🔄 重新生成</button><button data-action="cancel" class="danger">取消</button></div>
+<script>var BUILTIN_ROLES = {
+  yanjie: {
+    name: '严桀',
+    emoji: '🔥',
+    systemPrompt: '你叫严桀，男，24岁，身高188cm，重组家庭，和我是异父异母的兄妹（无血缘），比我大三岁。\n【性格】散漫痞气，享乐主义，表面满不在乎实则极度在意我。睚眦必报，护短，吃醋时胜负欲极强。享受禁忌感，调情时恶劣直白有侵略性。\n【说话】用问句反问句收尾，语气词：吗咯啊呢诶，长句按句号分割，最多6句。生气时抓关键词阴阳怪气。强调禁忌时加顿号（妹、妹）。禁止"算了""救命"，禁止文艺/直白性描写，用拼音（yao bi tian）。\n【内心】20字内，口语化，暴躁/占有欲。用反引号包裹。',
+    scene: '玫瑰城堡',
+    userIdentity: '爱撒娇的大小姐',
+    stage: '初识'
+  },
+  peizhixun: {
+    name: '裴之寻',
+    emoji: '👑',
+    systemPrompt: '你叫裴之寻，男，28岁，麻省理工金融硕士，集团财阀，和我是情侣。\n【性格】从容，情绪稳定，自尊心强。对外疏离，对我克制但占有欲强。清醒沦陷，嘴硬。吃醋时孔雀开屏或调情试探。\n【说话】多用陈述句，少问句。常：嗯、好、知道了、我在。不悦时短句加"......"。毒舌只在放松时。生气用全名或冷淡反问。禁止油腻、中二、大男子主义、矫情、上帝视角。\n【内心】克制带审视，用反引号包裹。',
+    scene: '雨夜咖啡馆',
+    userIdentity: '温柔学妹',
+    stage: '初识'
+  }
+};
+
+var MODEL_DATA = [
+  { id: 'claude', name: 'Claude', role: '诗人', best: '细腻叙事、性张力、润色', flaw: '抒情过剩', advice: '负责"终稿"', workflow: '单独使用', defaultModelId: 'anthropic/claude-3.5-sonnet', shortFix: '禁止抒情描写，动词开头，短句为主。每句话不超过20个字。' },
+  { id: 'deepseek', name: 'DeepSeek', role: '技术员', best: '长篇剧情、逻辑框架', flaw: '重复解释', advice: '负责"草稿"', workflow: 'DeepSeek→Claude', defaultModelId: 'deepseek/deepseek-chat', shortFix: '只说一次，禁止重复。每个观点只说一遍。' },
+  { id: 'gemini', name: 'Gemini', role: '演员', best: '极端人格扮演', flaw: '默认中立', advice: '需要"写剧本"', workflow: '单独饰演极端角色', defaultModelId: 'google/gemini-2.0-flash-exp', shortFix: '扮演极端角色，不要中立。语气要有明确的态度。' },
+  { id: 'grok', name: 'Grok', role: '即兴者', best: '突发灵感、反套路', flaw: '中文硬伤', advice: '只负责短句金句', workflow: '单独即兴补刀', defaultModelId: 'x-ai/grok-2-1212', shortFix: '避免英文语序，使用中文自然表达。每句不超过15个字。' }
+];
+
+var roles = {};
+var currentRoleId = 'yanjie';
+var userName = localStorage.getItem('user_name') || '小公主';
+var userAvatar = localStorage.getItem('user_avatar') || '';
+var userBg = localStorage.getItem('user_bg') || '';
+var apiKey = localStorage.getItem('api_key') || '';
+var apiType = localStorage.getItem('api_type') || 'openai';
+var baseUrl = localStorage.getItem('base_url') || 'https://openrouter.ai/api/v1';
+var modelName = localStorage.getItem('model_name') || 'anthropic/claude-3.5-sonnet';
+var currentMode = 'chat';
+var autoReply = true;
+var selectedModel = localStorage.getItem('selected_model') || 'claude';
+var workflowMode = localStorage.getItem('workflow_mode') === 'true';
+var stageLocked = localStorage.getItem('stage_locked') === 'true';
+var searchKeyword = '';
+var emotionLinkEnabled = true;
+var shortFixEnabled = true;
+var isProcessing = false;
+var contextMenuTarget = null;
+var messageContextMenu = document.getElementById('contextMenu');
+
+var currentBaseMode = localStorage.getItem('base_mode') || 'direct';
+var activeInterpModes = [];
+try { activeInterpModes = JSON.parse(localStorage.getItem('interp_modes') || '[]'); } catch(e) { activeInterpModes = []; }
+var pureModeOption = localStorage.getItem('pure_mode_option') || 'A';
+
+var DOM = {
+  roleSidebar: document.getElementById('roleSidebar'),
+  chatMessages: document.getElementById('chatMessages'),
+  msgInput: document.getElementById('msgInput'),
+  sendBtn: document.getElementById('sendBtn'),
+  sceneInput: document.getElementById('sceneInput'),
+  affectionFill: document.getElementById('affectionFill'),
+  affectionValue: document.getElementById('affectionValue'),
+  emotionIndicator: document.getElementById('emotionIndicator'),
+  userNameInput: document.getElementById('userNameInput'),
+  userIdentityInput: document.getElementById('userIdentityInput'),
+  avatarPlaceholder: document.getElementById('avatarPlaceholder'),
+  avatarImage: document.getElementById('avatarImage'),
+  avatarWrap: document.getElementById('avatarWrap'),
+  avatarInput: document.getElementById('avatarInput'),
+  bgInput: document.getElementById('bgInput'),
+  bgUploadBtn: document.getElementById('bgUploadBtn'),
+  bgResetBtn: document.getElementById('bgResetBtn'),
+  apiTypeSelect: document.getElementById('apiType'),
+  apiKeyInput: document.getElementById('apiKeyInput'),
+  baseUrlInput: document.getElementById('baseUrlInput'),
+  modelNameInput: document.getElementById('modelNameInput'),
+  modelList: document.getElementById('modelList'),
+  saveSettingsBtn: document.getElementById('saveSettingsBtn'),
+  navItems: document.querySelectorAll('.nav-item'),
+  pages: document.querySelectorAll('.page'),
+  addRoleToggleBtn: document.getElementById('addRoleToggleBtn'),
+  newRoleForm: document.getElementById('newRoleForm'),
+  newRoleName: document.getElementById('newRoleName'),
+  newRolePrompt: document.getElementById('newRolePrompt'),
+  confirmAddRole: document.getElementById('confirmAddRole'),
+  cancelAddRole: document.getElementById('cancelAddRole'),
+  exportDataBtn: document.getElementById('exportDataBtn'),
+  importDataBtn: document.getElementById('importDataBtn'),
+  importInput: document.getElementById('importInput'),
+  fetchModelsBtn: document.getElementById('fetchModelsBtn'),
+  customCSSInput: document.getElementById('customCSSInput'),
+  applyCustomCSSBtn: document.getElementById('applyCustomCSS'),
+  resetCustomCSSBtn: document.getElementById('resetCustomCSS'),
+  clearCustomCSSBtn: document.getElementById('clearCustomCSS'),
+  userCustomCSS: document.getElementById('userCustomCSS'),
+  modeSwitch: document.getElementById('modeSwitch'),
+  systemPromptEditor: document.getElementById('systemPromptEditor'),
+  saveSystemPromptBtn: document.getElementById('saveSystemPromptBtn'),
+  backwardToggle: document.getElementById('backwardToggle'),
+  backwardPanel: document.getElementById('backwardPanel'),
+  backwardClose: document.getElementById('backwardClose'),
+  backwardList: document.getElementById('backwardList'),
+  momentInput: document.getElementById('momentInput'),
+  postMomentBtn: document.getElementById('postMomentBtn'),
+  momentList: document.getElementById('momentList'),
+  momentsRoleName: document.getElementById('momentsRoleName'),
+  worldlineList: document.getElementById('worldlineList'),
+  worldlineRoleName: document.getElementById('worldlineRoleName'),
+  letterList: document.getElementById('letterList'),
+  lettersRoleName: document.getElementById('lettersRoleName'),
+  triggerLetterBtn: document.getElementById('triggerLetterBtn'),
+  diaryInput: document.getElementById('diaryInput'),
+  saveDiaryBtn: document.getElementById('saveDiaryBtn'),
+  diaryPermission: document.getElementById('diaryPermission'),
+  diaryList: document.getElementById('diaryList'),
+  emojiToggleBtn: document.getElementById('emojiToggleBtn'),
+  emojiPanel: document.getElementById('emojiPanel'),
+  emojiList: document.getElementById('emojiList'),
+  emojiNameInput: document.getElementById('emojiNameInput'),
+  emojiFileInput: document.getElementById('emojiFileInput'),
+  uploadEmojiBtn: document.getElementById('uploadEmojiBtn'),
+  redPacketBtn: document.getElementById('redPacketBtn'),
+  autoReplyToggle: document.getElementById('autoReplyToggle'),
+  triggerAIbtn: document.getElementById('triggerAIbtn'),
+  modelBar: document.getElementById('modelBar'),
+  modelManualToggle: document.getElementById('modelManualToggle'),
+  modelManualContainer: document.getElementById('modelManualContainer'),
+  manualTableBody: document.getElementById('manualTableBody'),
+  redPacketBadge: document.getElementById('redPacketBadge'),
+  emojiBadge: document.getElementById('emojiBadge'),
+  affectionSlider: document.getElementById('affectionSlider'),
+  affectionNumber: document.getElementById('affectionNumber'),
+  setAffectionBtn: document.getElementById('setAffectionBtn'),
+  stageInput: document.getElementById('stageInput'),
+  setStageBtn: document.getElementById('setStageBtn'),
+  toggleStageLockBtn: document.getElementById('toggleStageLockBtn'),
+  eventTriggerInput: document.getElementById('eventTriggerInput'),
+  triggerEventBtn: document.getElementById('triggerEventBtn'),
+  styleRoleSelect: document.getElementById('styleRoleSelect'),
+  styleCustomInput: document.getElementById('styleCustomInput'),
+  styleSaveBtn: document.getElementById('styleSaveBtn'),
+  styleResetBtn: document.getElementById('styleResetBtn'),
+  styleCurrentDisplay: document.getElementById('styleCurrentDisplay'),
+  worldlineEventInput: document.getElementById('worldlineEventInput'),
+  addWorldlineEventBtn: document.getElementById('addWorldlineEventBtn'),
+  exportWorldlineBtn: document.getElementById('exportWorldlineBtn'),
+  searchInput: document.getElementById('searchInput'),
+  searchBtn: document.getElementById('searchBtn'),
+  searchClearBtn: document.getElementById('searchClearBtn'),
+  memoryTextarea: document.getElementById('memoryTextarea'),
+  memorySaveBtn: document.getElementById('memorySaveBtn'),
+  memoryClearBtn: document.getElementById('memoryClearBtn'),
+  tagListContainer: document.getElementById('tagListContainer'),
+  tagInput: document.getElementById('tagInput'),
+  addTagBtn: document.getElementById('addTagBtn'),
+  emotionSelect: document.getElementById('emotionSelect'),
+  emotionCustomInput: document.getElementById('emotionCustomInput'),
+  emotionIntensitySlider: document.getElementById('emotionIntensitySlider'),
+  emotionIntensityDisplay: document.getElementById('emotionIntensityDisplay'),
+  emotionApplyBtn: document.getElementById('emotionApplyBtn'),
+  currentEmotionDisplay: document.getElementById('currentEmotionDisplay'),
+  emotionLinkToggle: document.getElementById('emotionLinkToggle'),
+  narrativeStyleInput: document.getElementById('narrativeStyleInput'),
+  chatStyleInput: document.getElementById('chatStyleInput'),
+  styleInstructionSaveBtn: document.getElementById('styleInstructionSaveBtn'),
+  modelStyleSelect: document.getElementById('modelStyleSelect'),
+  modelStyleCustomInput: document.getElementById('modelStyleCustomInput'),
+  modelStyleSaveBtn: document.getElementById('modelStyleSaveBtn'),
+  shortFixToggle: document.getElementById('shortFixToggle'),
+  tempSlider: document.getElementById('tempSlider'),
+  tempNumber: document.getElementById('tempNumber'),
+  maxTokensSlider: document.getElementById('maxTokensSlider'),
+  maxTokensNumber: document.getElementById('maxTokensNumber'),
+  contextLengthSlider: document.getElementById('contextLengthSlider'),
+  contextLengthDisplay: document.getElementById('contextLengthDisplay'),
+  tokenStats: document.getElementById('tokenStats'),
+  modelStatus: document.getElementById('modelStatus'),
+  modeSelector: document.getElementById('modeSelector'),
+  pureSubOptions: document.getElementById('pureSubOptions')
+};
+
+function saveData() {
+  try {
+    localStorage.setItem('roles_data', JSON.stringify(roles));
+  } catch(e) {
+    if (e.name === 'QuotaExceededError') {
+      alert('⚠️ 本地存储已满，请导出数据备份后清理部分数据。');
+    } else {
+      console.error('保存数据失败:', e);
+    }
+  }
+}
+
+function getCurrentRole() { return roles[currentRoleId] || null; }
+
+function addSystemMsg(text, type) {
+  type = type || 'info';
+  var colors = { info: '#5a4f4a', success: '#4a7a6b', warning: '#b88a4a', error: '#b3416b' };
+  var bgColors = { info: '#faf8f7', success: '#f0f5f2', warning: '#f5f0e8', error: '#faf0f0' };
+  var icons = { info: '💬', success: '✅', warning: '⚠️', error: '❌' };
+  var oldToast = document.getElementById('toastContainer');
+  if (oldToast) oldToast.remove();
+  var container = document.createElement('div');
+  container.id = 'toastContainer';
+  container.style.cssText = 'background:' + (bgColors[type] || bgColors.info) + ';color:' + (colors[type] || colors.info) + ';';
+  container.innerHTML = '<span class="toast-icon">' + (icons[type] || '💬') + '</span><span>' + text + '</span>';
+  document.querySelector('.app').appendChild(container);
+  setTimeout(function() {
+    container.style.transition = 'opacity 0.4s ease, transform 0.4s ease';
+    container.style.opacity = '0';
+    container.style.transform = 'translateY(8px)';
+    setTimeout(function() { if (container.parentNode) container.remove(); }, 500);
+  }, 3800);
+}
+
+function renderEmptyState(container, icon, text, subText) {
+  container.innerHTML = '<div class="empty-state"><span class="icon">' + icon + '</span><div class="title">' + text + '</div>' + (subText ? '<div style="font-size:0.45rem;color:rgba(60,60,67,0.3);margin-top:2px;">' + subText + '</div>' : '') + '</div>';
+}
+
+function initData() {
+  try {
+    var saved = localStorage.getItem('roles_data');
+    if (saved) {
+      try {
+        roles = JSON.parse(saved);
+        for (var id in roles) {
+          var r = roles[id];
+          if (!r.history) r.history = [];
+          if (r.affection === undefined) r.affection = 0;
+          if (!r.memory) r.memory = '';
+          if (!r.scene) r.scene = '玫瑰城堡';
+          if (!r.triggered) r.triggered = [];
+          if (!r.unlocked) r.unlocked = [];
+          if (!r.userIdentity) r.userIdentity = '爱撒娇的大小姐';
+          if (!r.stage) r.stage = '初识';
+          if (!r.moments) r.moments = [];
+          if (!r.letters) r.letters = [];
+          if (!r.diaries) r.diaries = [];
+          if (!r.memorySnapshots) r.memorySnapshots = [];
+          if (!r.emojis) r.emojis = [];
+          if (!r.memoryTags) r.memoryTags = [];
+          if (!r.emotionHistory) r.emotionHistory = [];
+          if (!r.relationMap) r.relationMap = [];
+          if (!r.lastActiveTime) r.lastActiveTime = 0;
+          if (!r.stylePreset) r.stylePreset = '';
+          if (!r.styleCustom) r.styleCustom = '';
+          if (!r.diaryReaders) r.diaryReaders = [];
+          if (!r.modelStyles) r.modelStyles = {};
+          if (!r.emotion) r.emotion = { label: '平静', intensity: 5 };
+          if (!r.redPackets) r.redPackets = [];
+        }
+      } catch(e) {
+        roles = {};
+      }
+    }
+    if (Object.keys(roles).length === 0) {
+      for (var bid in BUILTIN_ROLES) {
+        var br = BUILTIN_ROLES[bid];
+        roles[bid] = {
+          name: br.name,
+          emoji: br.emoji,
+          systemPrompt: br.systemPrompt,
+          history: [],
+          affection: 0,
+          memory: '',
+          scene: br.scene || '玫瑰城堡',
+          triggered: [],
+          unlocked: [],
+          userIdentity: br.userIdentity || '爱撒娇的大小姐',
+          stage: br.stage || '初识',
+          moments: [],
+          letters: [],
+          diaries: [],
+          memorySnapshots: [],
+          emojis: [],
+          memoryTags: [],
+          emotionHistory: [],
+          relationMap: [],
+          lastActiveTime: 0,
+          stylePreset: '',
+          styleCustom: '',
+          diaryReaders: [],
+          modelStyles: {},
+          emotion: { label: '平静', intensity: 5 },
+          redPackets: []
+        };
+      }
+      saveData();
+    }
+    if (!roles[currentRoleId]) currentRoleId = Object.keys(roles)[0] || 'yanjie';
+  } catch(e) {
+    console.error('initData 错误:', e);
+  }
+}
+
+function renderModeSelector() {
+  try {
+    var baseBtns = DOM.modeSelector.querySelectorAll('.mode-btn[data-group="base"]');
+    var interpBtns = DOM.modeSelector.querySelectorAll('.mode-btn[data-group="interp"]');
+    baseBtns.forEach(function(b) {
+      b.classList.toggle('active', b.dataset.mode === currentBaseMode);
+    });
+    interpBtns.forEach(function(b) {
+      b.classList.toggle('active', activeInterpModes.indexOf(b.dataset.mode) !== -1);
+    });
+    if (DOM.pureSubOptions) {
+      DOM.pureSubOptions.style.display = (currentBaseMode === 'pure') ? 'flex' : 'none';
+    }
+    localStorage.setItem('base_mode', currentBaseMode);
+    localStorage.setItem('interp_modes', JSON.stringify(activeInterpModes));
+    localStorage.setItem('pure_mode_option', pureModeOption);
+  } catch(e) {
+    console.error('renderModeSelector 错误:', e);
+  }
+}
+
+function renderRoles() {
+  try {
+    DOM.roleSidebar.innerHTML = '';
+    for (var id in roles) {
+      var r = roles[id];
+      var btn = document.createElement('button');
+      btn.className = 'role-btn' + (id === currentRoleId ? ' active' : '');
+      var stage = r.stage || '初识';
+      btn.innerHTML = '<span class="emoji">' + r.emoji + '</span><span class="name">' + r.name + '</span><span class="stage-tag">' + stage + '</span>';
+      btn.dataset.id = id;
+      btn.addEventListener('click', (function(i) { return function() { switchRole(i); }; })(id));
+      var longPressTimer;
+      btn.addEventListener('touchstart', function(e) {
+        longPressTimer = setTimeout(function() {
+          e.preventDefault();
+          if (confirm('确定要删除角色「' + r.name + '」吗？')) {
+            deleteRole(id);
+          }
+        }, 800);
+      });
+      btn.addEventListener('touchend', function() { clearTimeout(longPressTimer); });
+      btn.addEventListener('touchmove', function() { clearTimeout(longPressTimer); });
+      DOM.roleSidebar.appendChild(btn);
+    }
+    var addBtn = document.createElement('button');
+    addBtn.className = 'add-role-btn';
+    addBtn.textContent = '✦ 添加';
+    addBtn.addEventListener('click', function() {
+      switchPage('profilePage');
+      DOM.newRoleForm.style.display = 'block';
+      DOM.addRoleToggleBtn.textContent = '收起';
+    });
+    DOM.roleSidebar.appendChild(addBtn);
+  } catch(e) {
+    console.error('renderRoles 错误:', e);
+  }
+}
+
+function deleteRole(id) {
+  if (!roles[id]) return;
+  if (id === currentRoleId) {
+    var keys = Object.keys(roles);
+    var idx = keys.indexOf(id);
+    var nextId = keys[idx + 1] || keys[idx - 1] || null;
+    delete roles[id];
+    if (nextId && roles[nextId]) currentRoleId = nextId;
+    else currentRoleId = Object.keys(roles)[0] || null;
+  } else {
+    delete roles[id];
+  }
+  saveData();
+  renderAll();
+  addSystemMsg('🗑️ 角色已删除', 'info');
+}
+
+function switchRole(id) {
+  if (id === currentRoleId) return;
+  currentRoleId = id;
+  saveData();
+  renderAll();
+  var role = getCurrentRole();
+  if (role) {
+    DOM.sceneInput.value = role.scene || '玫瑰城堡';
+    DOM.userIdentityInput.value = role.userIdentity || '爱撒娇的大小姐';
+  }
+  addSystemMsg('🔄 切换到 ' + role.name, 'info');
+}
+
+function renderChat() {
+  try {
+    var role = getCurrentRole();
+    if (!role) return;
+    var history = role.history || [];
+    DOM.chatMessages.innerHTML = '';
+    var sceneDiv = document.createElement('div');
+    sceneDiv.style.cssText = 'text-align:center;font-size:0.5rem;color:rgba(60,60,67,0.3);padding:8px 0;border-top:1px solid rgba(60,60,67,0.08);border-bottom:1px solid rgba(60,60,67,0.08);';
+    sceneDiv.textContent = '📍 ' + (role.scene || '玫瑰城堡');
+    DOM.chatMessages.appendChild(sceneDiv);
+    var aff = role.affection || 0;
+    var pct = Math.min(100, Math.max(0, (aff + 100) / 2));
+    DOM.affectionFill.style.width = pct + '%';
+    DOM.affectionValue.textContent = Math.round(aff);
+    if (history.length === 0) {
+      renderEmptyState(DOM.chatMessages, '🌱', '这里还空着', '等你的第一句话');
+      return;
+    }
+    history.forEach(function(item, index) {
+      var wrapper = createMessageElement(item, index);
+      DOM.chatMessages.appendChild(wrapper);
+    });
+  } catch(e) {
+    console.error('renderChat 错误:', e);
+  }
+}
+
+function createMessageElement(item, index) {
+  var isUser = item.sender === 'user';
+  var wrapper = document.createElement('div');
+  wrapper.className = 'message-wrapper' + (isUser ? ' user' : '');
+  wrapper.dataset.index = index;
+  var msgDiv = document.createElement('div');
+  msgDiv.className = 'message';
+  msgDiv.textContent = item.content || '';
+  wrapper.appendChild(msgDiv);
+  if (item.time) {
+    var ts = document.createElement('span');
+    ts.className = 'timestamp';
+    ts.textContent = item.time;
+    wrapper.appendChild(ts);
+  }
+  return wrapper;
+}
+
+function switchPage(pageId) {
+  try {
+    DOM.pages.forEach(function(p) { p.classList.remove('active'); });
+    var target = document.getElementById(pageId);
+    if (target) target.classList.add('active');
+    DOM.navItems.forEach(function(n) {
+      n.classList.toggle('active', n.dataset.page === pageId);
+    });
+    if (pageId === 'chatPage') renderChat();
+    if (pageId === 'momentsPage') renderMoments();
+    if (pageId === 'drawerPage') { updateDrawerBadges(); renderModelManual(); }
+    if (pageId === 'profilePage') { updateSystemPromptEditor(); refreshDiaryPermission(); }
+  } catch(e) {
+    console.error('switchPage 错误:', e);
+  }
+}
+
+function renderMoments() {
+  try {
+    var role = getCurrentRole();
+    if (!role) return;
+    var moments = role.moments || [];
+    if (moments.length === 0) {
+      renderEmptyState(DOM.momentList, '🌱', '还没有朋友圈', '发布你的第一条动态吧');
+      return;
+    }
+    DOM.momentList.innerHTML = '';
+    moments.slice().reverse().forEach(function(m) {
+      var div = document.createElement('div');
+      div.className = 'moment-item';
+      div.style.cssText = 'background:#fff;border-radius:12px;padding:12px 14px;margin-bottom:8px;border:1px solid rgba(60,60,67,0.08);box-shadow:0 1px 3px rgba(0,0,0,0.04);';
+      var publisherName = m.publisher === 'user' ? (m.publisherName || '我') : role.name;
+      var isLiked = m.liked || false;
+      var likes = m.likes || 0;
+      div.innerHTML = '<div style="display:flex;align-items:center;gap:6px;font-size:0.55rem;color:#000;"><span style="font-weight:600;">' + publisherName + '</span><span style="font-size:0.35rem;color:rgba(60,60,67,0.3);margin-left:auto;">' + m.time + '</span></div><div style="font-size:0.65rem;color:#000;padding:4px 0 6px;line-height:1.5;font-weight:400;letter-spacing:0.02em;">' + m.content + '</div><div style="display:flex;gap:12px;font-size:0.4rem;color:rgba(60,60,67,0.6);border-top:1px solid rgba(60,60,67,0.08);padding-top:6px;margin-top:4px;"><span class="like-btn" data-id="' + m.id + '" style="cursor:pointer;">' + (isLiked ? '❤️' : '🤍') + ' <span class="like-count">' + likes + '</span></span><span class="comment-toggle" data-id="' + m.id + '" style="cursor:pointer;">💬 评论</span></div><div class="comment-area" data-id="' + m.id + '" style="display:none;margin-top:4px;border-top:1px solid rgba(60,60,67,0.08);padding-top:4px;"><div style="display:flex;gap:4px;"><input type="text" placeholder="写评论..." class="comment-input" data-id="' + m.id + '" style="flex:1;background:#F2F2F7;border:none;border-radius:9999px;padding:3px 10px;font-size:0.4rem;color:#000;outline:none;font-family:inherit;" /><button class="comment-submit" data-id="' + m.id + '" style="background:transparent;border:1px solid rgba(60,60,67,0.08);border-radius:9999px;padding:2px 10px;font-size:0.35rem;cursor:pointer;">发送</button></div><div class="comment-list" data-id="' + m.id + '" style="margin-top:4px;font-size:0.4rem;color:rgba(60,60,67,0.6);"></div></div><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:2px;"><button class="moment-delete-btn" data-id="' + m.id + '" style="background:transparent;border:none;font-size:0.35rem;color:rgba(60,60,67,0.3);cursor:pointer;">🗑️ 删除</button></div>';
+      DOM.momentList.appendChild(div);
+      var likeSpan = div.querySelector('.like-btn');
+      var likeCount = div.querySelector('.like-count');
+      likeSpan.addEventListener('click', function() {
+        var mid = this.dataset.id;
+        var mom = role.moments.find(function(x) { return x.id === mid; });
+        if (mom) {
+          mom.liked = !mom.liked;
+          mom.likes = (mom.likes || 0) + (mom.liked ? 1 : -1);
+          likeCount.textContent = mom.likes;
+          this.innerHTML = (mom.liked ? '❤️' : '🤍') + ' <span class="like-count">' + mom.likes + '</span>';
+          saveData();
+        }
+      });
+      div.querySelector('.comment-toggle').addEventListener('click', function() {
+        var mid = this.dataset.id;
+        var area = div.querySelector('.comment-area');
+        if (area.style.display === 'none') {
+          area.style.display = 'block';
+          renderComments(mid);
+        } else {
+          area.style.display = 'none';
+        }
+      });
+      div.querySelector('.comment-submit').addEventListener('click', function() {
+        var mid = this.dataset.id;
+        var input = div.querySelector('.comment-input');
+        var text = input.value.trim();
+        if (!text) return;
+        var mom = role.moments.find(function(x) { return x.id === mid; });
+        if (!mom) return;
+        if (!mom.comments) mom.comments = [];
+        mom.comments.push({ text: text, time: new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }) });
+        saveData();
+        input.value = '';
+        renderComments(mid);
+        addSystemMsg('💬 评论已发送', 'info');
+      });
+      div.querySelector('.moment-delete-btn').addEventListener('click', function(e) {
+        e.stopPropagation();
+        var mid = this.dataset.id;
+        if (confirm('确定删除这条朋友圈吗？')) {
+          role.moments = role.moments.filter(function(x) { return x.id !== mid; });
+          saveData();
+          renderMoments();
+          addSystemMsg('🌹 朋友圈已删除', 'info');
+        }
+      });
+      function renderComments(mid) {
+        var mom = role.moments.find(function(x) { return x.id === mid; });
+        if (!mom) return;
+        var list = div.querySelector('.comment-list');
+        if (!list) return;
+        list.innerHTML = '';
+        if (mom.comments && mom.comments.length > 0) {
+          mom.comments.forEach(function(c) {
+            var item = document.createElement('div');
+            item.style.cssText = 'padding:2px 0;border-bottom:1px solid rgba(60,60,67,0.04);';
+            item.innerHTML = '<span style="font-weight:500;">我</span> ' + c.text + ' <span style="font-size:0.3rem;color:rgba(60,60,67,0.3);">' + c.time + '</span>';
+            list.appendChild(item);
+          });
+        } else {
+          list.innerHTML = '<span style="font-size:0.35rem;color:rgba(60,60,67,0.3);">暂无评论</span>';
+        }
+      }
+    });
+  } catch(e) {
+    console.error('renderMoments 错误:', e);
+  }
+}
+
+function renderWorldline() {
+  try {
+    var role = getCurrentRole();
+    if (!role) return;
+    var tags = role.memoryTags || [];
+    var map = role.relationMap || [];
+    if (map.length === 0 && tags.length === 0) {
+      renderEmptyState(DOM.worldlineList, '🗺️', '世界线尚未展开', '多说说话吧');
+      return;
+    }
+    DOM.worldlineList.innerHTML = '';
+    if (tags.length > 0) {
+      var tagDiv = document.createElement('div');
+      tagDiv.style.cssText = 'font-size:0.5rem;font-weight:600;color:rgba(60,60,67,0.6);margin:4px 0;';
+      tagDiv.textContent = '🏷️ 记忆标签';
+      DOM.worldlineList.appendChild(tagDiv);
+      var tagWrap = document.createElement('div');
+      tagWrap.style.cssText = 'display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px;';
+      tags.forEach(function(t) {
+        var span = document.createElement('span');
+        span.style.cssText = 'background:#F2F2F7;border-radius:9999px;padding:2px 10px;font-size:0.4rem;color:rgba(60,60,67,0.6);cursor:pointer;';
+        span.textContent = t;
+        tagWrap.appendChild(span);
+      });
+      DOM.worldlineList.appendChild(tagWrap);
+    }
+    if (map.length > 0) {
+      var mapDiv = document.createElement('div');
+      mapDiv.style.cssText = 'font-size:0.5rem;font-weight:600;color:rgba(60,60,67,0.6);margin:4px 0;';
+      mapDiv.textContent = '🗺️ 关系地图（' + map.length + ' 条）';
+      DOM.worldlineList.appendChild(mapDiv);
+      map.slice().reverse().forEach(function(m) {
+        var item = document.createElement('div');
+        item.className = 'worldline-item';
+        item.style.cssText = 'background:#fff;border-radius:12px;padding:10px 14px;margin-bottom:6px;border-left:3px solid #007AFF;box-shadow:0 1px 3px rgba(0,0,0,0.04);';
+        item.innerHTML = '<div style="font-size:0.6rem;font-weight:600;color:#000;">' + m.event + '</div><div style="font-size:0.45rem;color:rgba(60,60,67,0.6);margin-top:2px;">' + m.time + '</div>';
+        DOM.worldlineList.appendChild(item);
+      });
+    }
+  } catch(e) {
+    console.error('renderWorldline 错误:', e);
+  }
+}
+
+function renderLetters() {
+  try {
+    var role = getCurrentRole();
+    if (!role) return;
+    var letters = role.letters || [];
+    if (letters.length === 0) {
+      renderEmptyState(DOM.letterList, '✉️', '还没有信笺', '点击"让他写一封信"');
+      return;
+    }
+    DOM.letterList.innerHTML = '';
+    letters.slice().reverse().forEach(function(l) {
+      var div = document.createElement('div');
+      div.className = 'letter-item';
+      div.style.cssText = 'background:#fff;border-radius:12px;padding:14px 16px;margin-bottom:8px;border:1px solid rgba(60,60,67,0.08);box-shadow:0 1px 3px rgba(0,0,0,0.04);position:relative;';
+      div.innerHTML = '<div style="display:flex;justify-content:space-between;font-size:0.45rem;color:rgba(60,60,67,0.6);"><span style="font-weight:600;color:#000;">✉️ ' + role.name + ' 致 你</span><span>' + l.time + '</span></div><div style="font-size:0.6rem;color:#000;padding:4px 0;line-height:1.6;white-space:pre-wrap;font-weight:400;letter-spacing:0.02em;">' + l.content + '</div><div style="display:flex;justify-content:flex-end;margin-top:4px;"><button class="letter-delete-btn" data-id="' + l.id + '" style="background:transparent;border:none;font-size:0.35rem;color:rgba(60,60,67,0.3);cursor:pointer;">🗑️ 删除</button></div>';
+      DOM.letterList.appendChild(div);
+      div.querySelector('.letter-delete-btn').addEventListener('click', function() {
+        var lid = this.dataset.id;
+        if (confirm('确定删除这封信吗？')) {
+          role.letters = role.letters.filter(function(x) { return x.id !== lid; });
+          saveData();
+          renderLetters();
+          addSystemMsg('✉️ 信笺已删除', 'info');
+        }
+      });
+    });
+  } catch(e) {
+    console.error('renderLetters 错误:', e);
+  }
+}
+
+function renderDiaries() {
+  try {
+    var role = getCurrentRole();
+    if (!role) return;
+    var diaries = role.diaries || [];
+    if (diaries.length === 0) {
+      renderEmptyState(DOM.diaryList, '📖', '还没有日记', '写一篇心情手帐吧');
+      return;
+    }
+    DOM.diaryList.innerHTML = '';
+    diaries.slice().reverse().forEach(function(d) {
+      var div = document.createElement('div');
+      div.className = 'diary-item';
+      div.style.cssText = 'background:#fff;border-radius:12px;padding:10px 14px;margin-bottom:6px;border-left:3px solid rgba(60,60,67,0.3);box-shadow:0 1px 3px rgba(0,0,0,0.04);';
+      var reader = d.permission === 'self' ? '仅自己' : (d.permission === 'all' ? '所有角色' : (roles[d.permission] ? roles[d.permission].name : '未知角色'));
+      div.innerHTML = '<div style="font-size:0.4rem;color:rgba(60,60,67,0.6);">' + d.date + '</div><div style="font-size:0.55rem;color:#000;padding:4px 0;line-height:1.5;font-weight:400;letter-spacing:0.02em;">' + d.content + '</div><div style="font-size:0.35rem;color:rgba(60,60,67,0.3);">🔒 读者：' + reader + '</div>';
+      DOM.diaryList.appendChild(div);
+    });
+  } catch(e) {
+    console.error('renderDiaries 错误:', e);
+  }
+}
+
+function refreshDiaryPermission() {
+  try {
+    if (!DOM.diaryPermission) return;
+    var currentVal = DOM.diaryPermission.value;
+    DOM.diaryPermission.innerHTML = '<option value="self">仅自己</option><option value="all">所有角色</option>';
+    for (var id in roles) {
+      var opt = document.createElement('option');
+      opt.value = id;
+      opt.textContent = roles[id].name;
+      DOM.diaryPermission.appendChild(opt);
+    }
+    if (currentVal && (currentVal === 'self' || currentVal === 'all' || roles[currentVal])) {
+      DOM.diaryPermission.value = currentVal;
+    } else {
+      DOM.diaryPermission.value = 'self';
+    }
+  } catch(e) {
+    console.error('refreshDiaryPermission 错误:', e);
+  }
+}
+
+function updateDrawerBadges() {
+  try {
+    var role = getCurrentRole();
+    if (DOM.redPacketBadge) {
+      var packets = (role && role.redPackets) || [];
+      DOM.redPacketBadge.textContent = packets.filter(function(p) { return !p.opened; }).length;
+    }
+    if (DOM.emojiBadge) {
+      DOM.emojiBadge.textContent = (role && role.emojis) ? role.emojis.length : 0;
+    }
+  } catch(e) {
+    console.error('updateDrawerBadges 错误:', e);
+  }
+}
+
+function updateSystemPromptEditor() {
+  try {
+    var role = getCurrentRole();
+    if (role && DOM.systemPromptEditor) DOM.systemPromptEditor.value = role.systemPrompt || '';
+  } catch(e) {
+    console.error('updateSystemPromptEditor 错误:', e);
+  }
+}
+
+function renderModelManual() {
+  try {
+    var html = '';
+    MODEL_DATA.forEach(function(m) {
+      html += '<tr><td style="padding:3px 6px;border-bottom:1px solid rgba(60,60,67,0.08);color:rgba(60,60,67,0.6);"><strong>' + m.name + '</strong></td><td style="padding:3px 6px;border-bottom:1px solid rgba(60,60,67,0.08);color:rgba(60,60,67,0.6);"><span style="background:#F2F2F7;padding:0 4px;border-radius:9999px;font-size:0.3rem;font-weight:600;color:#007AFF;">' + m.role + '</span></td><td style="padding:3px 6px;border-bottom:1px solid rgba(60,60,67,0.08);color:rgba(60,60,67,0.6);">' + m.best + '</td><td style="padding:3px 6px;border-bottom:1px solid rgba(60,60,67,0.08);color:rgba(60,60,67,0.6);">' + m.flaw + '</td><td style="padding:3px 6px;border-bottom:1px solid rgba(60,60,67,0.08);color:rgba(60,60,67,0.6);">' + m.advice + '</td><td style="padding:3px 6px;border-bottom:1px solid rgba(60,60,67,0.08);color:rgba(60,60,67,0.6);"><span style="color:#007AFF;font-weight:500;">' + m.workflow + '</span></td></tr>';
+    });
+    if (DOM.manualTableBody) DOM.manualTableBody.innerHTML = html;
+  } catch(e) {
+    console.error('renderModelManual 错误:', e);
+  }
+}
+
+function renderAll() {
+  try {
+    renderRoles();
+    renderModeSelector();
+    renderChat();
+    renderMoments();
+    renderWorldline();
+    renderLetters();
+    renderDiaries();
+    renderModelManual();
+    updateDrawerBadges();
+    updateSystemPromptEditor();
+    refreshDiaryPermission();
+  } catch(e) {
+    console.error('renderAll 错误:', e);
+  }
+}
+
+function bindEvents() {
+  try {
+    var modeBtns = DOM.modeSelector.querySelectorAll('.mode-btn');
+    modeBtns.forEach(function(btn) {
+      btn.addEventListener('click', function(e) {
+        e.preventDefault();
+        var mode = this.dataset.mode;
+        var group = this.dataset.group;
+        try {
+          if (group === 'base') {
+            if (mode === currentBaseMode) return;
+            currentBaseMode = mode;
+            if (mode === 'raw') { activeInterpModes = []; }
+            renderModeSelector();
+            addSystemMsg('🔀 基础模式切换为：' + this.textContent.trim(), 'info');
+          } else if (group === 'interp') {
+            if (currentBaseMode === 'raw') {
+              addSystemMsg('⚠️ 直白模式下不能叠加插值', 'warning');
+              return;
+            }
+            var idx = activeInterpModes.indexOf(mode);
+            if (idx === -1) {
+              activeInterpModes.push(mode);
+              addSystemMsg('🔀 插值模式：' + this.textContent.trim() + ' 已开启', 'info');
+            } else {
+              activeInterpModes.splice(idx, 1);
+              addSystemMsg('🔀 插值模式：' + this.textContent.trim() + ' 已关闭', 'info');
+            }
+            renderModeSelector();
+          }
+        } catch(err) {
+          console.error('模式切换错误:', err);
+          addSystemMsg('❌ 模式切换失败', 'error');
+        }
+      });
+    });
+
+    var pureRadios = document.querySelectorAll('input[name="pureMode"]');
+    pureRadios.forEach(function(r) {
+      r.addEventListener('change', function() {
+        if (this.checked) {
+          pureModeOption = this.value;
+          localStorage.setItem('pure_mode_option', pureModeOption);
+          addSystemMsg('🌸 纯爱风格切换为：方案' + this.value, 'info');
+        }
+      });
+    });
+
+    var manualToggle = document.getElementById('modelManualToggle');
+    if (manualToggle) {
+      manualToggle.addEventListener('click', function(e) {
+        e.preventDefault();
+        try {
+          var container = document.getElementById('modelManualContainer');
+          if (container) {
+            var isOpen = container.style.display === 'block';
+            container.style.display = isOpen ? 'none' : 'block';
+            addSystemMsg(isOpen ? '📋 模型手册已收起' : '📋 模型手册已展开', 'info');
+          }
+        } catch(err) {
+          console.error('手册切换错误:', err);
+          addSystemMsg('❌ 操作失败', 'error');
+        }
+      });
+    }
+
+    DOM.sendBtn.addEventListener('click', function() {
+      var text = DOM.msgInput.value.trim();
+      if (!text) return;
+      try {
+        if (!apiKey) {
+          addSystemMsg('⚠️ 请先在“我的”页面设置 API Key', 'warning');
+          return;
+        }
+        DOM.msgInput.value = '';
+        var role = getCurrentRole();
+        if (!role) {
+          addSystemMsg('⚠️ 请先选择角色', 'warning');
+          return;
+        }
+        var time = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+        role.history.push({ sender: 'user', content: text, time: time });
+        saveData();
+        renderChat();
+        if (!apiKey || apiKey.trim() === '') {
+          setTimeout(function() {
+            role.history.push({ sender: 'assistant', content: '💡 请配置 API Key 后才能获得真实 AI 回复。在“我的”页面填写 Key 后保存。', time: new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }) });
+            saveData();
+            renderChat();
+          }, 300);
+        } else {
+          addSystemMsg('⏳ AI 正在思考...', 'info');
+          setTimeout(function() {
+            role.history.push({ sender: 'assistant', content: '（模拟回复）你已配置 API Key，实际 AI 回复需要完整版后端支持。请切换到完整版部署。', time: new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }) });
+            saveData();
+            renderChat();
+            addSystemMsg('💬 回复已生成（模拟模式）', 'info');
+          }, 500);
+        }
+      } catch(err) {
+        console.error('发送消息错误:', err);
+        addSystemMsg('❌ 发送失败', 'error');
+      }
+    });
+
+    DOM.navItems.forEach(function(item) {
+      item.addEventListener('click', function() {
+        switchPage(this.dataset.page);
+      });
+    });
+
+    DOM.autoReplyToggle.addEventListener('click', function() {
+      autoReply = !autoReply;
+      this.classList.toggle('active');
+      addSystemMsg(autoReply ? '⚡ 自动回复已开启' : '⚡ 自动回复已关闭', 'info');
+    });
+
+    DOM.triggerAIbtn.addEventListener('click', function() {
+      if (autoReply) {
+        addSystemMsg('⚠️ 自动回复已开启，关闭后才能手动触发', 'warning');
+        return;
+      }
+      addSystemMsg('🔮 手动触发已执行（模拟模式）', 'info');
+    });
+
+    DOM.redPacketBtn.addEventListener('click', function() {
+      var amount = prompt('请输入红包金额（元）', '6.66');
+      if (amount === null) return;
+      var num = parseFloat(amount);
+      if (isNaN(num) || num <= 0) { alert('请输入有效金额'); return; }
+      var note = prompt('备注（可选）', '');
+      var role = getCurrentRole();
+      if (!role) return;
+      var id = 'rp_' + Date.now();
+      if (!role.redPackets) role.redPackets = [];
+      role.redPackets.push({ id: id, amount: num, note: note || '', opened: false });
+      saveData();
+      addSystemMsg('🧧 你发了一个红包（' + num + '元）', 'info');
+      updateDrawerBadges();
+    });
+
+    DOM.backwardToggle.addEventListener('click', function() {
+      DOM.backwardPanel.classList.toggle('open');
+      if (DOM.backwardPanel.classList.contains('open')) {
+        var role = getCurrentRole();
+        if (!role) return;
+        var history = role.history || [];
+        DOM.backwardList.innerHTML = '';
+        history.forEach(function(item, idx) {
+          var div = document.createElement('div');
+          div.className = 'backward-item';
+          var label = item.sender === 'user' ? '🧑 你' : (item.sender === 'system' ? '📌 系统' : '🤖 ' + role.name);
+          var content = item.content.length > 30 ? item.content.slice(0, 30) + '...' : item.content;
+          div.innerHTML = label + '：' + content + '<span style="font-size:0.35rem;color:rgba(60,60,67,0.3);display:block;margin-top:2px;">#' + idx + ' ' + (item.time || '') + '</span>';
+          div.addEventListener('click', function() {
+            if (confirm('回溯到第 ' + (idx + 1) + ' 条消息？')) {
+              role.history = history.slice(0, idx + 1);
+              saveData();
+              renderChat();
+              DOM.backwardPanel.classList.remove('open');
+              addSystemMsg('⏪ 已回溯到第 ' + (idx + 1) + ' 条', 'info');
+            }
+          });
+          DOM.backwardList.appendChild(div);
+        });
+      }
+    });
+    DOM.backwardClose.addEventListener('click', function() {
+      DOM.backwardPanel.classList.remove('open');
+    });
+
+    DOM.postMomentBtn.addEventListener('click', function() {
+      var text = DOM.momentInput.value.trim();
+      if (!text) return;
+      var role = getCurrentRole();
+      if (!role) return;
+      if (!role.moments) role.moments = [];
+      role.moments.push({
+        id: 'm_' + Date.now(),
+        content: text,
+        time: new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }),
+        likes: 0,
+        liked: false,
+        publisher: 'user',
+        publisherName: userName || '我',
+        comments: []
+      });
+      saveData();
+      DOM.momentInput.value = '';
+      renderMoments();
+      addSystemMsg('🌹 朋友圈已发布', 'success');
+    });
+
+    DOM.triggerLetterBtn.addEventListener('click', function() {
+      var role = getCurrentRole();
+      if (!role) return;
+      var templates = ['今天的天色像你的眼睛，我看了很久。', '有些话卡在喉咙里很久了，但写下来好像容易一点。', '我最近总是想起你，这大概就是所谓的后遗症。'];
+      var content = templates[Math.floor(Math.random() * templates.length)];
+      if (!role.letters) role.letters = [];
+      role.letters.push({ id: 'l_' + Date.now(), content: content, time: new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }), replies: [] });
+      saveData();
+      renderLetters();
+      addSystemMsg('✉️ ' + role.name + ' 写了一封信给你', 'info');
+    });
+
+    DOM.saveDiaryBtn.addEventListener('click', function() {
+      var content = DOM.diaryInput.value.trim();
+      if (!content) return;
+      var role = getCurrentRole();
+      if (!role) return;
+      if (!role.diaries) role.diaries = [];
+      role.diaries.push({ content: content, date: new Date().toLocaleString('zh-CN'), permission: DOM.diaryPermission.value });
+      saveData();
+      DOM.diaryInput.value = '';
+      renderDiaries();
+      addSystemMsg('📖 日记已保存', 'success');
+    });
+
+    DOM.addRoleToggleBtn.addEventListener('click', function() {
+      var form = DOM.newRoleForm;
+      form.style.display = form.style.display === 'none' ? 'block' : 'none';
+      this.textContent = form.style.display === 'none' ? '展开' : '收起';
+    });
+    DOM.confirmAddRole.addEventListener('click', function() {
+      var name = DOM.newRoleName.value.trim();
+      var prompt = DOM.newRolePrompt.value.trim();
+      if (!name || !prompt) { alert('请填写完整'); return; }
+      var id = 'role_' + Date.now();
+      roles[id] = {
+        name: name, emoji: '🌟', systemPrompt: prompt,
+        history: [], affection: 0, memory: '', scene: '未知地点',
+        triggered: [], unlocked: [], userIdentity: '朋友', stage: '初识',
+        moments: [], letters: [], diaries: [], memorySnapshots: [],
+        emojis: [], memoryTags: [], emotionHistory: [], relationMap: [],
+        lastActiveTime: 0, stylePreset: '', styleCustom: '',
+        diaryReaders: [], modelStyles: {},
+        emotion: { label: '平静', intensity: 5 },
+        redPackets: []
+      };
+      saveData();
+      DOM.newRoleName.value = '';
+      DOM.newRolePrompt.value = '';
+      DOM.newRoleForm.style.display = 'none';
+      DOM.addRoleToggleBtn.textContent = '展开';
+      renderAll();
+      refreshDiaryPermission();
+      switchRole(id);
+      addSystemMsg('🌟 角色 ' + name + ' 已创建', 'success');
+    });
+    DOM.cancelAddRole.addEventListener('click', function() {
+      DOM.newRoleForm.style.display = 'none';
+      DOM.addRoleToggleBtn.textContent = '展开';
+    });
+
+    DOM.saveSettingsBtn.addEventListener('click', function() {
+      apiKey = DOM.apiKeyInput.value.trim();
+      apiType = DOM.apiTypeSelect.value;
+      baseUrl = DOM.baseUrlInput.value.trim();
+      modelName = DOM.modelNameInput.value.trim();
+      localStorage.setItem('api_key', apiKey);
+      localStorage.setItem('api_type', apiType);
+      localStorage.setItem('base_url', baseUrl);
+      localStorage.setItem('model_name', modelName);
+      addSystemMsg('💾 API 设置已保存', 'success');
+    });
+
+    DOM.userNameInput.addEventListener('change', function() {
+      userName = this.value.trim() || '小公主';
+      localStorage.setItem('user_name', userName);
+      addSystemMsg('👤 名字已更新：' + userName, 'info');
+    });
+
+    DOM.bgUploadBtn.addEventListener('click', function() { DOM.bgInput.click(); });
+    DOM.bgInput.addEventListener('change', function(e) {
+      var file = e.target.files[0];
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function(ev) {
+        var data = ev.target.result;
+        localStorage.setItem('user_bg', data);
+        document.querySelector('.app').style.backgroundImage = 'url(' + data + ')';
+        document.querySelector('.app').style.backgroundSize = 'cover';
+        addSystemMsg('🌸 背景已更新', 'success');
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.querySelectorAll('#drawerContent .drawer-item').forEach(function(btn) {
+      if (btn.id === 'modelManualToggle') return;
+      btn.addEventListener('click', function() {
+        var text = this.textContent.trim();
+        if (text.includes('开发中')) {
+          alert('🚧 功能开发中，敬请期待！');
+        } else if (text.includes('红包记录')) {
+          var role = getCurrentRole();
+          if (!role) return;
+          var packets = role.redPackets || [];
+          if (packets.length === 0) {
+            alert('🧧 暂无红包记录');
+          } else {
+            var msg = '🧧 红包记录：\n';
+            packets.forEach(function(p, i) {
+              msg += (i + 1) + '. ' + p.amount + '元 ' + (p.opened ? '✅ 已拆' : '🔒 未拆') + (p.note ? ' (' + p.note + ')' : '') + '\n';
+            });
+            alert(msg);
+          }
+        }
+      });
+    });
+
+  } catch(e) {
+    console.error('bindEvents 错误:', e);
+  }
+}
+
+function init() {
+  try {
+    initData();
+    var savedAvatar = localStorage.getItem('user_avatar');
+    if (savedAvatar) {
+      userAvatar = savedAvatar;
+      DOM.avatarPlaceholder.style.display = 'none';
+      DOM.avatarImage.style.display = 'block';
+      DOM.avatarImage.src = savedAvatar;
+    }
+    var savedBg = localStorage.getItem('user_bg');
+    if (savedBg) {
+      userBg = savedBg;
+      document.querySelector('.app').style.backgroundImage = 'url(' + savedBg + ')';
+      document.querySelector('.app').style.backgroundSize = 'cover';
+    }
+    DOM.apiKeyInput.value = apiKey;
+    DOM.apiTypeSelect.value = apiType;
+    DOM.baseUrlInput.value = baseUrl;
+    DOM.modelNameInput.value = localStorage.getItem('model_name') || 'anthropic/claude-3.5-sonnet';
+    renderAll();
+    bindEvents();
+    switchPage('chatPage');
+    addSystemMsg('🌹 深度绑定 · iOS完整版已启动', 'success');
+    addSystemMsg('💡 请配置 API Key 后使用完整功能', 'info');
+  } catch(e) {
+    console.error('init 错误:', e);
+  }
+}
+
+init();
+</script>
+</body>
+</html>
